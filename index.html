@@ -53,6 +53,7 @@ h2{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .rainbox .rb{padding:10px 0}
 .rainbox .rb+.rb{border-top:1px solid color-mix(in srgb,var(--rain) 25%,transparent)}
 .rainbox .h{font-size:13px;color:var(--mute)}
+.rainbox .hn{font-size:24px;font-weight:900;color:var(--rain);line-height:1;vertical-align:-3px;margin:0 1px}
 .rainbox .v{font-size:20px;font-weight:900;line-height:1.3}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 .stripHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
@@ -228,10 +229,10 @@ function renderBody(s){
         <dt>今日累積雨量</dt><dd>${r?.h24!=null?esc(r.h24)+' 毫米':'–'}</dd>
       </dl>
       <div class="rainbox">
-        <div class="rb"><div class="h">未來 1 小時（${nc?hm(nc.t0)+'–'+hm(nc.t1):'–'}）</div>
+        <div class="rb"><div class="h">未來 <span class="hn">1</span> 小時（${nc?hm(nc.t0)+'–'+hm(nc.t1):'–'}）</div>
         <div class="v">${esc(rainWord(num(nc?.mm)))}</div>
         <div class="h">${nc?.mm>0?'估計雨量約 '+esc(nc.mm)+' 毫米，':''}雷達回波外推，僅供參考</div></div>
-        <div class="rb"><div class="h">未來 3 小時（${hm(now)}–${hm(now+3*3600)}）</div>
+        <div class="rb"><div class="h">未來 <span class="hn">3</span> 小時（${hm(now)}–${hm(now+3*3600)}）</div>
         <div class="v">${esc(popWord(f3.pop))}</div>
         <div class="h">${f3.pop!=null?'降雨機率最高 '+esc(f3.pop)+'%'+(f3.wx?'，'+esc(f3.wx):'')+'。':''}鄉鎮預報只提供機率，沒有雨量</div></div>
       </div>
