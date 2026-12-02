@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="大直、石牌、景美、台中、高雄等地點的即時觀測、雷達降水與鄉鎮預報。資料來源：中央氣象署。">
+</head>
+<body>
+<title>地點天氣看板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm and practical: check before heading out to the court
+   IDEA a weather board at the court gate: one card per place, then the chosen place in depth
+   PICTURE the 3-day strip: observed temperature flowing into forecast, rain chance bars beneath, a "now" line
+   COLOUR white ground, ink navy, coral for temperature, clear blue for rain
+   TYPE Noto Sans TC 900 for figures and title, 400/500 for text
+   LAYOUT laptop: title row, card row, then current panel left + strip right, week below; phone: stacked, cards scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1620);--ink:light-dark(#14202b,#e8eef4);--mute:light-dark(#5d6b78,#9fb0bf);--line:light-dark(#e3e8ee,#24323f);--soft:light-dark(#f3f6f9,#16222e);--temp:light-dark(#d9482b,#ff8a6b);--rain:light-dark(#1f6fd1,#5aa7ff);--rainsoft:light-dark(#d6e6fa,#1b3a5e);--sun:light-dark(#f2a900,#ffc53d);--cloud:light-dark(#9aa8b6,#7d8d9c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+h1{font-size:clamp(30px,4vw,44px);font-weight:900;line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
+.meta{color:var(--mute);font-size:14px}
+.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin-top:20px}
+.card{flex:1 0 190px;scroll-snap-align:start;text-align:left;background:var(--soft);border:1.5px solid transparent;border-radius:14px;padding:14px 16px;cursor:pointer;color:inherit;font:inherit;min-height:44px}
+.card:hover{border-color:var(--line)}
+.card[aria-pressed=true]{background:var(--bg);border-color:var(--ink)}
+.card:focus-visible{outline:3px solid var(--rain);outline-offset:2px}
+.card .n{font-weight:700;font-size:15px;line-height:1.3}
+.card .a{color:var(--mute);font-size:13px}
+.card .row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.card .t{font-size:32px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.card .p{font-size:13px;color:var(--mute);line-height:1.35}
+.card .p b{color:var(--rain);font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;margin-top:8px}
+.now .big{display:flex;align-items:center;gap:14px}
+.now .deg{font-size:72px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.now .deg small{font-size:28px;font-weight:700}
+.now .wx{font-size:18px;font-weight:500}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:16px 0 0;font-size:15px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.rainbox{margin-top:18px;border-radius:12px;background:var(--rainsoft);padding:12px 14px}
+.rainbox .h{font-size:13px;color:var(--mute)}
+.rainbox .v{font-size:22px;font-weight:900}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.stripHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.fig{position:relative;height:390px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:13px "Noto Sans TC",system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+.tip b{font-size:14px}
+.week{display:grid;gap:0;margin-top:4px}
+.wrow{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) minmax(120px,1.2fr) 44px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.wrow.hd{color:var(--mute);font-size:13px;border-top:0;padding-bottom:4px}
+.wrow .d{font-weight:700;line-height:1.25}
+.wrow .d span{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.half{display:flex;align-items:center;gap:8px;line-height:1.3}
+.half .pp{color:var(--rain);font-weight:700;font-size:13px;white-space:nowrap}
+.half .tx{font-size:14px}
+.rng{position:relative;height:8px;background:var(--soft);border-radius:4px}
+.rng i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--rain),var(--temp))}
+.rngt{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.uv{font-size:13px;color:var(--mute);text-align:right}
+.lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
+.acc{border:1.5px dashed var(--line);border-radius:14px;padding:18px}
+.acc p{margin:0 0 8px;font-size:15px}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+footer p{margin:0 0 6px;max-width:80ch}
+.state{padding:40px 0;font-size:16px}
+.state.err{color:var(--temp)}
+.wxi{flex:none}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.wrow{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);row-gap:6px}.wrow .rc{grid-column:2/4}.wrow .uv{display:none}.wrow.hd .rc{display:none}.half .tx{font-size:13px}.fig{height:320px}.now .deg{font-size:60px}}
+</style>
+
+<header class="band" style="padding-bottom:0">
+  <div class="wrap">
+    <div>
+      <h1>地點天氣看板</h1>
+      <div class="meta" id="sub">讀取資料中…</div>
+    </div>
+    <div class="meta" id="upd"></div>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="cards" id="cards" role="group" aria-label="選擇地點"></div>
+    <div id="body"><div class="state">正在讀取中央氣象署資料…</div></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap lower">
+    <div>
+      <h2 id="weekTitle">未來一週</h2>
+      <div class="week" id="week"></div>
+    </div>
+    <aside class="acc">
+      <h2>預報準不準</h2>
+      <p>我們每小時保存各地點的預報版本，之後拿來和雨量站、氣象站的實測比對，看「提前多久的預報」比較可靠。</p>
+      <p class="meta">累積滿一週資料後（約 12 月 8 日起）會在這裡顯示各地點的命中情形。</p>
+    </aside>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>資料來源：中央氣象署開放資料（鄉鎮天氣預報、自動氣象站與雨量站觀測、QPESUMS 雷達定量降水）。</p>
+    <p>預報是對未來的估計，實際天氣可能不同，戶外活動請以現場狀況與氣象署最新發布為準。鄉鎮預報代表整個行政區，不是單一場地；實測值來自最近的測站，距離標在各地點下方。</p>
+    <p id="srcNote"></p>
+  </div>
+</footer>
+
+<script>
+{
+const SB_URL='https://irjlmimefhijhogznxyq.supabase.co';
+const SB_KEY='sb_publishable_b_NSM-IbOEo3A6Omg9C00w_fzW9j_pg';
+const PROJECT='irjlmimefhijhogznxyq';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Asia/Taipei';
+const fmt=(t,o)=>new Intl.DateTimeFormat('zh-TW',{timeZone:TZ,hour12:false,...o}).format(new Date(t*1000));
+const hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit'});
+const md=t=>fmt(t,{month:'numeric',day:'numeric'});
+const wd=t=>fmt(t,{weekday:'short'});
+const hourOf=t=>(parseInt(fmt(t,{hour:'numeric',hourCycle:'h23'}).replace(/\D/g,''),10)||0)%24;
+const num=v=>v==null||v===''?null:+v;
+let D=null,sel=null,ro=null;
+try{sel=+localStorage.getItem('wx.sel')||null}catch(e){}
+
+function icon(code,size){
+  const c=+code||0,s=size||36;
+  const sun='<circle cx="13" cy="13" r="7" fill="var(--sun)"/>';
+  const cloud=(x,y)=>`<path d="M${x} ${y}h16a6 6 0 0 0 0-12 8 8 0 0 0-15-2 5.5 5.5 0 0 0-1 14z" fill="var(--cloud)"/>`;
+  const drops='<path d="M12 31l-2 4M18 31l-2 4M24 31l-2 4" stroke="var(--rain)" stroke-width="2.4" stroke-linecap="round"/>';
+  const bolt='<path d="M19 28l-4 6h4l-3 6" stroke="var(--sun)" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  let g;
+  if(c<=1)g=sun;
+  else if(c<=3)g=sun+cloud(10,27);
+  else if(c<=7)g=cloud(8,26);
+  else if([15,16,17,18,21,22,33,34,35,36,41].includes(c))g=cloud(8,26)+bolt;
+  else g=cloud(8,26)+drops;
+  return `<svg class="wxi" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
+}
+function rainWord(mm){
+  if(mm==null)return '暫無資料';
+  if(mm<=0)return '雷達估計沒有降雨';
+  if(mm<2)return '可能有零星小雨';
+  if(mm<10)return '可能有中等雨勢';
+  if(mm<40)return '可能有大雨';
+  return '可能有很大的雨';
+}
+function blockAt(s,t){return (s.blocks||[]).find(b=>t>=b[0]&&t<b[1])}
+function nextBlock(s){const now=Date.now()/1000;return blockAt(s,now)||(s.blocks||[])[0]}
+
+function renderCards(){
+  $('cards').innerHTML=D.sites.map(s=>{
+    const b=nextBlock(s),t=s.wx_now?.temp;
+    return `<button class="card" data-id="${+s.id}" aria-pressed="${s.id===sel}">
+      <div class="n">${esc(s.name)}</div><div class="a">${esc(s.county)}${esc(s.town)}</div>
+      <div class="row">${icon(b?.[3],34)}<div class="t">${t!=null?Math.round(t)+'°':'–'}</div>
+      <div class="p">降雨機率 <b>${b?.[2]!=null?b[2]+'%':'–'}</b><br>${esc(b?.[4]||'')}</div></div></button>`;
+  }).join('');
+  $('cards').querySelectorAll('.card').forEach(el=>el.onclick=()=>{sel=+el.dataset.id;try{localStorage.setItem('wx.sel',sel)}catch(e){}renderAll()});
+}
+
+function renderBody(s){
+  const now=Date.now()/1000,w=s.wx_now,r=s.rain_now,nc=s.nowcast,b=nextBlock(s);
+  const old=t=>t&&now-t>3*3600?'（資料較舊）':'';
+  $('body').innerHTML=`<div class="main">
+    <div class="now">
+      <h2>${esc(s.name)}</h2>
+      <div class="big">${icon(b?.[3],64)}<div><div class="deg">${w?.temp!=null?esc(w.temp):'–'}<small>°C</small></div>
+        <div class="wx">${esc(w?.wx||b?.[4]||'')}</div></div></div>
+      <dl class="kv">
+        <dt>觀測時間</dt><dd>${w?hm(w.t)+old(w.t):'–'}</dd>
+        <dt>相對濕度</dt><dd>${w?.rh!=null?esc(w.rh)+'%':'–'}</dd>
+        <dt>風速</dt><dd>${w?.ws!=null?esc(w.ws)+' 公尺/秒':'–'}</dd>
+        <dt>過去 1 小時雨量</dt><dd>${r?.h1!=null?esc(r.h1)+' 毫米':'–'}</dd>
+        <dt>今日累積雨量</dt><dd>${r?.h24!=null?esc(r.h24)+' 毫米':'–'}</dd>
+      </dl>
+      <div class="rainbox"><div class="h">未來 1 小時（${nc?hm(nc.t0)+'–'+hm(nc.t1):'–'}）</div>
+        <div class="v">${esc(rainWord(num(nc?.mm)))}</div>
+        <div class="h">${nc?.mm>0?'估計雨量約 '+esc(nc.mm)+' 毫米，':''}依雷達回波外推，僅供參考</div></div>
+      <div class="note">氣溫取自${esc(s.wx_station?.[0])}氣象站（約 ${esc(s.wx_station?.[1])} 公里），雨量取自${esc(s.rain_station?.[0])}雨量站（約 ${esc(s.rain_station?.[1])} 公里）。</div>
+    </div>
+    <div>
+      <div class="stripHead"><h2>過去半天與未來三天</h2>
+        <div class="legend"><span><i style="background:var(--ink)"></i>實測氣溫</span><span><i style="background:var(--temp)"></i>預報氣溫</span><span><i style="background:var(--rain);height:8px"></i>降雨機率（每 3 小時）</span></div></div>
+      <div class="fig" id="fig"><svg id="svg" role="img" aria-label="氣溫與降雨機率圖"></svg><div class="tip" id="tip" hidden></div></div>
+      <div class="note">預報為中央氣象署${esc(s.town)}鄉鎮預報，本站 ${s.issued_3d?md(s.issued_3d)+' '+hm(s.issued_3d):'–'} 取得的最新版本。滑過或點圖表可看各時段細節。</div>
+    </div></div>`;
+  drawStrip(s);
+}
+
+function drawStrip(s){
+  const svg=$('svg'),fig=$('fig'),tip=$('tip');
+  if(ro)ro.disconnect();
+  const now=Date.now()/1000;
+  const hist=(s.hist_temp||[]).filter(p=>p[0]>=now-12*3600);
+  const fc=(s.hourly||[]).filter(p=>p[1]!=null);
+  const blocks=(s.blocks||[]);
+  const t0=Math.min(now-12*3600,hist[0]?.[0]??now);
+  const t1=Math.min(Math.max(fc.at(-1)?.[0]??now,blocks.at(-1)?.[1]??now),now+72*3600);
+  const temps=[...hist.map(p=>+p[1]),...fc.filter(p=>p[0]<=t1).map(p=>+p[1])];
+  const lo=Math.floor(Math.min(...temps,99)-1),hi=Math.ceil(Math.max(...temps,-99)+1);
+  const draw=()=>{
+    const W=fig.clientWidth,H=fig.clientHeight,L=40,R=10,T=14,popH=64,gap=34,tb=T,th=H-T-popH-gap-40,pb=tb+th+gap;
+    const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),yT=v=>tb+th-(v-lo)/(hi-lo||1)*th,yP=p=>pb+popH-p/100*popH;
+    let g='';
+    const step=(hi-lo)>12?4:2;
+    for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${yT(v)}" y2="${yT(v)}" stroke="var(--line)"/><text x="${L-6}" y="${yT(v)+4}" text-anchor="end">${v}°</text>`;
+    // day boundaries (local midnight)
+    let d=Math.ceil((t0+8*3600)/86400)*86400-8*3600;
+    for(;d<t1;d+=86400){const X=x(d);g+=`<line x1="${X}" x2="${X}" y1="${tb}" y2="${pb+popH}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${X+4}" y="${pb+popH+34}" style="fill:var(--ink)">${md(d)}${W<520?'':'（'+wd(d)+'）'}</text>`}
+    const hrStep=W<520?12:6;
+    for(let h=Math.ceil(t0/3600/hrStep)*hrStep*3600;h<t1;h+=hrStep*3600){if(hourOf(h)===0)continue;const X=x(h);if(X<L+10)continue;g+=`<text x="${X}" y="${pb+popH+15}" text-anchor="middle">${hourOf(h)}時</text>`}
+    // pop bars
+    g+=`<text x="${L-6}" y="${pb+5}" text-anchor="end">100%</text><text x="${L-6}" y="${pb+popH+4}" text-anchor="end">0</text><line x1="${L}" x2="${W-R}" y1="${pb+popH}" y2="${pb+popH}" stroke="var(--line)"/>`;
+    blocks.forEach(b=>{if(b[1]<=t0||b[0]>=t1||b[2]==null)return;const a=Math.max(x(b[0]),L),z=Math.min(x(b[1]),W-R),p=+b[2];
+      g+=`<rect x="${a+1}" width="${Math.max(z-a-2,1)}" y="${yP(p)}" height="${Math.max(pb+popH-yP(p),p>0?2:0)}" rx="2" fill="var(--rain)"/>`;
+      if(p>=30&&z-a>22)g+=`<text x="${(a+z)/2}" y="${yP(p)-4}" text-anchor="middle" style="fill:var(--ink)">${p}</text>`});
+    // lines
+    const path=(pts,f)=>pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+yT(+p[f]).toFixed(1)).join('');
+    if(fc.length)g+=`<path d="${path(fc.filter(p=>p[0]<=t1),1)}" fill="none" stroke="var(--temp)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    if(hist.length)g+=`<path d="${path(hist,1)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    hist.forEach(p=>g+=`<circle cx="${x(p[0])}" cy="${yT(+p[1])}" r="3" fill="var(--ink)"/>`);
+    // max/min labels for forecast
+    const fv=fc.filter(p=>p[0]<=t1);if(fv.length){const mx=fv.reduce((a,b)=>+b[1]>+a[1]?b:a),mn=fv.reduce((a,b)=>+b[1]<+a[1]?b:a);
+      g+=`<text x="${x(mx[0])}" y="${yT(+mx[1])-8}" text-anchor="middle" style="fill:var(--temp);font-weight:700">${Math.round(mx[1])}°</text><text x="${x(mn[0])}" y="${yT(+mn[1])+18}" text-anchor="middle" style="fill:var(--temp);font-weight:700">${Math.round(mn[1])}°</text>`}
+    const Xn=x(now);g+=`<line x1="${Xn}" x2="${Xn}" y1="${tb-6}" y2="${pb+popH}" stroke="var(--ink)" stroke-width="1.5"/><text x="${Xn+5}" y="${tb+4}" style="fill:var(--ink);font-weight:700">現在</text>`;
+    g+=`<line id="hair" x1="0" x2="0" y1="${tb}" y2="${pb+popH}" stroke="var(--mute)" visibility="hidden"/><rect x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent" id="hit"/>`;
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+    const hit=svg.querySelector('#hit'),hair=svg.querySelector('#hair');
+    const move=e=>{const r=svg.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left,t=t0+(px-L)/(W-L-R)*(t1-t0);
+      const near=(arr)=>arr.reduce((a,b)=>Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a,arr[0]);
+      const past=t<now,pt=past?(hist.length?near(hist):null):(fc.length?near(fc):null),bl=blockAt(s,t);
+      if(!pt&&!bl){tip.hidden=true;return}
+      const tt=pt?pt[0]:t;hair.setAttribute('x1',x(tt));hair.setAttribute('x2',x(tt));hair.setAttribute('visibility','visible');
+      tip.innerHTML=`<b>${md(tt)}（${wd(tt)}）${hm(tt)}</b><br>`+(pt?(past?'實測 ':'預報 ')+esc(pt[1])+'°C'+(!past&&pt[2]!=null?'，體感 '+esc(pt[2])+'°':'')+(!past&&pt[3]!=null?'，濕度 '+esc(pt[3])+'%':'')+'<br>':'')+
+        (bl&&!past?`${esc(bl[4]||'')}，降雨機率 ${bl[2]!=null?esc(bl[2])+'%':'–'}<br>${bl[5]?esc(bl[5])+' '+esc(String(bl[6]??'').replace('<=','≤'))+' 級':''}`:'');
+      tip.hidden=false;const tw=tip.offsetWidth;let lx=x(tt)+12;if(lx+tw>W)lx=x(tt)-tw-12;tip.style.left=Math.max(0,lx)+'px';tip.style.top='8px'};
+    hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});
+    hit.addEventListener('mouseleave',()=>{tip.hidden=true;hair.setAttribute('visibility','hidden')});
+  };
+  ro=new ResizeObserver(draw);ro.observe(fig);
+}
+
+function renderWeek(s){
+  const days=new Map();
+  (s.week||[]).forEach(p=>{const k=md(p[0]);if(!days.has(k))days.set(k,{t:p[0],day:null,night:null});const h=hourOf(p[0]);days.get(k)[h>=18||h<6?'night':'day']=p});
+  const all=(s.week||[]).flatMap(p=>[p[3],p[4]]).filter(v=>v!=null).map(Number);
+  const lo=Math.min(...all),hi=Math.max(...all);
+  const half=p=>p?`<div class="half">${icon(p[5],28)}<div><div class="tx">${esc(p[6]||'')}</div><div class="pp">${p[2]!=null?'降雨 '+esc(p[2])+'%':'&nbsp;'}</div></div></div>`:'<div class="half meta">–</div>';
+  const rows=[...days.values()].slice(0,7).map(d=>{
+    const ps=[d.day,d.night].filter(Boolean),mx=Math.max(...ps.map(p=>+p[3])),mn=Math.min(...ps.map(p=>+p[4]));
+    const uv=d.day?.[7];
+    return `<div class="wrow"><div class="d">${md(d.t)}<span>${wd(d.t)}</span></div>${half(d.day)}${half(d.night)}
+      <div class="rc"><div class="rngt"><span>${mn}°</span><span>${mx}°</span></div><div class="rng"><i style="left:${(mn-lo)/(hi-lo||1)*100}%;right:${100-(mx-lo)/(hi-lo||1)*100}%"></i></div></div>
+      <div class="uv">${uv!=null?'UV '+esc(uv):''}</div></div>`}).join('');
+  $('week').innerHTML=`<div class="wrow hd"><div></div><div>白天</div><div>晚上</div><div class="rc">氣溫</div><div class="uv">紫外線</div></div>`+rows;
+  $('weekTitle').textContent='未來一週・'+s.name;
+}
+
+function renderAll(){
+  if(!D.sites.length){$('body').innerHTML='<div class="state">目前沒有設定地點。</div>';return}
+  if(!D.sites.some(s=>s.id===sel))sel=D.sites[0].id;
+  const s=D.sites.find(x=>x.id===sel);
+  renderCards();renderBody(s);renderWeek(s);
+  $('sub').textContent=`${D.sites.length} 個地點的即時觀測、雷達降水與鄉鎮預報`;
+  $('upd').textContent='資料整理時間 '+md(D.generated_at)+' '+hm(D.generated_at);
+}
+
+async function viaFetch(){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/public_dashboard',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}
+}
+async function viaMcp(){
+  const mcp=await window.claude?.use?.('mcp');if(!mcp)throw {code:'no_mcp'};
+  const res=await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:'select public.public_dashboard()::text as j'});
+  let p=res.payload;if(p&&typeof p==='object'&&'result' in p)p=p.result;
+  if(typeof p!=='string')p=JSON.stringify(p);
+  const a=p.indexOf('[{'),z=p.lastIndexOf('}]');if(a<0||z<0)throw {code:'parse'};
+  return JSON.parse(JSON.parse(p.slice(a,z+2))[0].j);
+}
+async function load(){
+  let src='';
+  try{D=await viaFetch();src='直接讀取資料庫'}catch(e){
+    try{$('body').innerHTML='<div class="state">正在透過 Supabase 連接器讀取…</div>';D=await viaMcp();src='經由你的 Supabase 連接器讀取'}
+    catch(e2){
+      const c=e2?.code;
+      const msg=c==='server_not_connected'?'要在這裡看到資料，請先在 claude.ai 設定的「連接器」加入 Supabase。':
+        c==='needs_reauth'?'Supabase 連接器需要重新登入，請到 claude.ai 設定的「連接器」重新連線。':
+        c==='not_in_manifest'||c==='approval_required'?'這個頁面需要你允許使用 Supabase 連接器才能讀取資料。':
+        '暫時讀不到資料，請稍後再重新整理。';
+      $('body').innerHTML=`<div class="state err">${esc(msg)}</div>`;$('sub').textContent='資料讀取失敗';return}
+  }
+  $('srcNote').textContent='本頁資料'+src+'，每次開啟時更新。';
+  renderAll();
+}
+load();
+}
+</script>
+
+</body>
+</html>
