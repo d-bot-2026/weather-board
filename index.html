@@ -304,7 +304,7 @@ function drawStrip(s){
 function renderWeek(s){
   const now=Date.now()/1000,days=new Map();
   (s.week||[]).forEach(p=>{const h=hourOf(p[0]),m=localMidnight(h<6?p[0]-86400:p[0]);if(!days.has(m))days.set(m,{m,day:null,night:null});days.get(m)[h>=18||h<6?'night':'day']=p});
-  const cell=(cls,ph,o,past)=>o?`<div class="${cls}"><span class="ph">${ph}</span><div class="half${past?' past':''}">${icon(o.wc,28)}<div><div class="tx">${esc(o.wx||'')}</div><div class="pp">${o.pop!=null?'降雨 '+esc(o.pop)+'%':''}</div>${o.tmin!=null?`<div class="tt">${Math.round(o.tmin)}–${Math.round(o.tmax)}°</div>`:''}</div></div></div>`:`<div class="${cls}"><span class="ph">${ph}</span><div class="half meta">${past?'已過':'–'}</div></div>`;
+  const cell=(cls,ph,o,past)=>o?`<div class="${cls}"><span class="ph">${ph}</span><div class="half${past?' past':''}">${icon(o.wc,28)}<div><div class="tx">${esc(o.wx||'')}</div><div class="pp">${o.pop!=null?'降雨 '+esc(o.pop)+'%':''}</div>${o.tmin!=null?`<div class="tt">${Math.round(o.tmin)===Math.round(o.tmax)?Math.round(o.tmax):Math.round(o.tmin)+'–'+Math.round(o.tmax)}°</div>`:''}</div></div></div>`:`<div class="${cls}"><span class="ph">${ph}</span><div class="half meta">${past?'已過':'–'}</div></div>`;
   const fromWeek=p=>p&&{wc:p[5],wx:p[6],pop:p[2]};
   const rows=[...days.values()].slice(0,7).map(d=>{
     const m=d.m,mo=seg(s,m+6*3600,m+12*3600),af=seg(s,m+12*3600,m+18*3600);
