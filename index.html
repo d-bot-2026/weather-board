@@ -17,7 +17,7 @@
    COLOUR white ground, ink navy, coral for temperature, clear blue for rain
    TYPE Noto Sans TC 900 for figures and title, 400/500 for text
    LAYOUT laptop: title row, card row, then current panel left + strip right, week below; phone: stacked, cards scroll sideways */
-:root{color-scheme:light dark;--night:light-dark(#e4eaf2,#060b11);--bg:light-dark(#ffffff,#0e1620);--ink:light-dark(#14202b,#e8eef4);--mute:light-dark(#5d6b78,#9fb0bf);--line:light-dark(#e3e8ee,#24323f);--soft:light-dark(#f3f6f9,#16222e);--temp:light-dark(#d9482b,#ff8a6b);--rain:light-dark(#1f6fd1,#5aa7ff);--rainsoft:light-dark(#d6e6fa,#1b3a5e);--sun:light-dark(#f2a900,#ffc53d);--cloud:light-dark(#9aa8b6,#7d8d9c)}
+:root{color-scheme:light dark;--night:light-dark(#d5deea,#03070b);--day:light-dark(#fff4d6,#2b3f55);--moon:light-dark(#6f7f95,#c9d6e6);--bg:light-dark(#ffffff,#0e1620);--ink:light-dark(#14202b,#e8eef4);--mute:light-dark(#5d6b78,#9fb0bf);--line:light-dark(#e3e8ee,#24323f);--soft:light-dark(#f3f6f9,#16222e);--temp:light-dark(#d9482b,#ff8a6b);--rain:light-dark(#1f6fd1,#5aa7ff);--rainsoft:light-dark(#d6e6fa,#1b3a5e);--sun:light-dark(#f2a900,#ffc53d);--cloud:light-dark(#9aa8b6,#7d8d9c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,6 +56,13 @@ h2{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .rainbox .hn{font-size:24px;font-weight:900;color:var(--rain);line-height:1;vertical-align:-3px;margin:0 1px}
 .rainbox .v{font-size:20px;font-weight:900;line-height:1.3}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
+.outlook{margin-top:16px;border-radius:12px;background:var(--soft);border:1px solid var(--line);padding:12px 14px}
+.outlook .h{font-size:13px;color:var(--mute)}
+.outlook .h b{color:var(--ink);font-weight:700}
+.outlook .ob{display:flex;align-items:center;gap:10px;margin-top:4px}
+.outlook .v{font-size:20px;font-weight:900;line-height:1.3}
+.outlook .s{font-size:14px;line-height:1.4}
+.outlook .s .hi{color:var(--temp);font-weight:700}.outlook .s .lo{color:var(--rain);font-weight:700}.outlook .s .pp{color:var(--rain);font-weight:700}
 .stripHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
@@ -212,6 +219,23 @@ function renderCards(){
   $('cards').querySelectorAll('.card').forEach(el=>el.onclick=()=>{sel=+el.dataset.id;try{localStorage.setItem('wx.sel',sel)}catch(e){}renderAll()});
 }
 
+function outlook(s,now){
+  const m=localMidnight(now),am=hourOf(now)<12;
+  const a=am?m+12*3600:m+86400+6*3600,z=am?m+18*3600:m+86400+18*3600;
+  let o=seg(s,a,z);
+  // 明天白天：天氣描述用氣象署一週預報的整段白天概述，比挑最差時段更有代表性
+  const p=am?null:(s.week||[]).find(p=>p[0]>=a-3600&&p[0]<z&&hourOf(p[0])>=6&&hourOf(p[0])<18);
+  if(p)o={...(o||{}),wc:p[5],wx:p[6],pop:o?.pop??p[2],tmin:o?.tmin??num(p[4]),tmax:o?.tmax??num(p[3])};
+  const when=am?'今天下午':'明天白天',rng=am?'12–18 時':md(a)+'（'+wd(a)+'）6–18 時';
+  if(!o)return `<div class="outlook"><div class="h"><b>${when}</b> ${rng}</div><div class="s meta">暫無預報資料</div></div>`;
+  const lo=o.tmin!=null?Math.round(o.tmin):null,hi=o.tmax!=null?Math.round(o.tmax):null;
+  const t=lo==null?'':lo===hi?`氣溫約 <span class="hi">${hi}°</span>`:`氣溫 <span class="lo">${lo}°</span>–<span class="hi">${hi}°</span>`;
+  const bits=[o.wx?esc(o.wx):'',t,o.pop!=null?`降雨機率最高 <span class="pp">${esc(o.pop)}%</span>`:''].filter(Boolean);
+  return `<div class="outlook"><div class="h"><b>${when}</b> ${rng}</div>
+    <div class="ob">${icon(o.wc,40)}<div><div class="v">${esc(popWord(o.pop))}</div><div class="s">${bits.join('，')}</div></div></div>
+    <div class="h" style="margin-top:4px">中央氣象署${esc(s.town)}鄉鎮預報，僅供參考</div></div>`;
+}
+
 function renderBody(s){
   const now=Date.now()/1000,w=s.wx_now,r=s.rain_now,nc=s.nowcast,b=nextBlock(s),f3=seg(s,now,now+3*3600)||{};
   const sun=s.lat!=null?sunTimes(now,s.lat,s.lon):null;
@@ -221,6 +245,7 @@ function renderBody(s){
       <h2>${esc(s.name)}</h2>
       <div class="big">${icon(b?.[3],64)}<div><div class="deg">${w?.temp!=null?esc(w.temp):'–'}<small>°C</small></div>
         <div class="wx">${esc(w?.wx||b?.[4]||'')}</div></div></div>
+      ${outlook(s,now)}
       <dl class="kv">
         <dt>觀測時間</dt><dd>${w?hm(w.t)+old(w.t):'–'}</dd>
         <dt>相對濕度</dt><dd>${w?.rh!=null?esc(w.rh)+'%':'–'}</dd>
@@ -240,9 +265,9 @@ function renderBody(s){
     </div>
     <div>
       <div class="stripHead"><h2>過去半天與未來三天</h2>
-        <div class="legend"><span><i style="background:var(--ink)"></i>實測氣溫</span><span><i style="background:var(--temp)"></i>預報氣溫</span><span><i style="background:var(--rain);height:8px"></i>降雨機率（每 3 小時）</span><span><i style="background:var(--night);height:10px;border:1px solid var(--line)"></i>夜間</span></div></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>實測氣溫</span><span><i style="background:var(--temp)"></i>預報氣溫</span><span><i style="background:var(--rain);height:8px"></i>降雨機率（每 3 小時）</span><span><i style="background:var(--day);height:10px;border:1px solid var(--line)"></i>白天</span><span><i style="background:var(--night);height:10px;border:1px solid var(--line)"></i>夜間</span></div></div>
       <div class="fig" id="fig"><svg id="svg" role="img" aria-label="氣溫與降雨機率圖"></svg><div class="tip" id="tip" hidden></div></div>
-      <div class="note">預報為中央氣象署${esc(s.town)}鄉鎮預報，本站 ${s.issued_3d?md(s.issued_3d)+' '+hm(s.issued_3d):'–'} 取得的最新版本。${sun?'今天日出 '+hm(sun[0])+'、日落 '+hm(sun[1])+'，深色底為夜間。':''}滑過或點圖表可看各時段細節。</div>
+      <div class="note">預報為中央氣象署${esc(s.town)}鄉鎮預報，本站 ${s.issued_3d?md(s.issued_3d)+' '+hm(s.issued_3d):'–'} 取得的最新版本。${sun?'今天日出 '+hm(sun[0])+'、日落 '+hm(sun[1])+'，淺色底為白天、深色底為夜間。':''}滑過或點圖表可看各時段細節。</div>
     </div></div>`;
   drawStrip(s);
 }
@@ -262,8 +287,13 @@ function drawStrip(s){
     const W=fig.clientWidth,H=fig.clientHeight,L=40,R=10,T=14,popH=64,gap=34,tb=T,th=H-T-popH-gap-40,pb=tb+th+gap;
     const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),yT=v=>tb+th-(v-lo)/(hi-lo||1)*th,yP=p=>pb+popH-p/100*popH;
     let g='';
-    if(s.lat!=null){for(let d=localMidnight(t0)-86400;d<t1+86400;d+=86400){const a=sunTimes(d+43200,s.lat,s.lon)[1],z=sunTimes(d+86400+43200,s.lat,s.lon)[0];
-      const A=Math.max(a,t0),Z=Math.min(z,t1);if(Z>A)g+=`<rect x="${x(A)}" y="${tb-6}" width="${x(Z)-x(A)}" height="${pb+popH-tb+6}" fill="var(--night)"/>`}}
+    if(s.lat!=null){const by=tb-6,bh=pb+popH-tb+6,mark=(A,Z,night)=>{const w=x(Z)-x(A);if(w<18)return '';const cx=(x(A)+x(Z))/2,cy=pb-gap/2;
+        return night?`<path d="M${cx+2} ${cy-6}a6 6 0 1 0 4 10.5a7 7 0 0 1-4-10.5z" fill="var(--moon)"/>`:`<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--sun)"/><circle cx="${cx}" cy="${cy}" r="7.5" fill="none" stroke="var(--sun)" stroke-width="1.5" stroke-dasharray="2 2.7"/>`};
+      g+=`<rect x="${L}" y="${by}" width="${W-L-R}" height="${bh}" fill="var(--day)"/>`;let marks='';
+      for(let d=localMidnight(t0)-86400;d<t1+86400;d+=86400){const [r0,s0]=sunTimes(d+43200,s.lat,s.lon),z=sunTimes(d+86400+43200,s.lat,s.lon)[0];
+        const A=Math.max(s0,t0),Z=Math.min(z,t1);if(Z>A){g+=`<rect x="${x(A)}" y="${by}" width="${x(Z)-x(A)}" height="${bh}" fill="var(--night)"/>`;marks+=mark(A,Z,true)}
+        const DA=Math.max(r0,t0),DZ=Math.min(s0,t1);if(DZ>DA)marks+=mark(DA,DZ,false)}
+      g+=marks}
     const step=(hi-lo)>12?4:2;
     for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${yT(v)}" y2="${yT(v)}" stroke="var(--line)"/><text x="${L-6}" y="${yT(v)+4}" text-anchor="end">${v}°</text>`;
     // day boundaries (local midnight)
