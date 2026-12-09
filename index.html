@@ -90,8 +90,27 @@ svg text{font:13px "Noto Sans TC",system-ui,sans-serif;fill:var(--mute);paint-or
 .uvc i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);color:#111}
 .uvnote{font-size:13px;color:var(--mute);margin-top:10px}
 .lower{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
-.acc{border:1.5px dashed var(--line);border-radius:14px;padding:18px}
+.acc{border:1px solid var(--line);border-radius:14px;padding:18px}
 .acc p{margin:0 0 8px;font-size:15px}
+.acc h3{font-size:17px;font-weight:700;margin:18px 0 6px}
+.acc .tw{overflow-x:auto;margin:8px 0 4px}
+.acc table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;font-variant-numeric:tabular-nums}
+.acc th,.acc td{padding:8px 6px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
+.acc thead th{color:var(--mute);font-weight:500;font-size:13px;border-top:0}
+.acc th[scope=row]{text-align:left;font-weight:500;position:sticky;left:0;background:var(--bg);z-index:1}
+.acc thead th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.acc tr.on th[scope=row]{font-weight:700}
+.acc tr.on td,.acc tr.on th{background:var(--soft)}
+.acc td b{display:inline-block;min-width:44px;border-radius:6px;padding:1px 6px;font-weight:700}
+.acc .g1{background:light-dark(#e3f3e6,#173a24)}.acc .g2{background:light-dark(#fff1cc,#3d3214)}.acc .g3{background:light-dark(#fde0d9,#4a2219)}
+.acc .bs{font-size:13px;color:var(--mute)}
+.acc .flag{border-left:3px solid var(--temp);padding:6px 10px;background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;margin:8px 0}
+.acc .pend{display:flex;gap:10px;align-items:flex-start;background:var(--rainsoft);border-radius:12px;padding:12px 14px}
+.acc .pend b{color:var(--rain);font-size:17px;display:block;line-height:1.35}
+.acc .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:4px}
+.acc .swipe{display:none;font-size:12px;color:var(--mute)}
+@media(max-width:600px){.acc .swipe{display:block}.acc th[scope=row]{white-space:normal;min-width:96px}}
+.acc .key b{min-width:0;padding:0 8px;font-weight:500;color:var(--ink)}
 footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 footer p{margin:0 0 6px;max-width:80ch}
 .state{padding:40px 0;font-size:16px}
@@ -125,10 +144,9 @@ footer p{margin:0 0 6px;max-width:80ch}
       <h2 id="weekTitle">未來一週</h2>
       <div class="week" id="week"></div>
     </div>
-    <aside class="acc">
+    <aside class="acc" id="acc">
       <h2>預報準不準</h2>
-      <p>我們每小時保存各地點的預報版本，之後拿來和雨量站、氣象站的實測比對，看「提前多久的預報」比較可靠。</p>
-      <p class="meta">累積滿一週資料後（約 12 月 8 日起）會在這裡顯示各地點的命中情形。</p>
+      <p class="meta">讀取比對結果中…</p>
     </aside>
   </div>
 </section>
@@ -155,7 +173,7 @@ const md=t=>fmt(t,{month:'numeric',day:'numeric'});
 const wd=t=>fmt(t,{weekday:'short'});
 const hourOf=t=>(parseInt(fmt(t,{hour:'numeric',hourCycle:'h23'}).replace(/\D/g,''),10)||0)%24;
 const num=v=>v==null||v===''?null:+v;
-let D=null,sel=null,ro=null;
+let D=null,A=undefined,sel=null,ro=null;
 try{sel=+localStorage.getItem('wx.sel')||null}catch(e){}
 
 function icon(code,size){
@@ -351,32 +369,67 @@ function renderWeek(s){
   $('weekTitle').textContent='未來一週・'+s.name;
 }
 
+function renderAcc(){
+  const el=$('acc');if(!el)return;
+  if(!A){el.innerHTML='<h2>預報準不準</h2><p class="meta">暫時讀不到比對結果，請稍後再重新整理。</p>';return}
+  const L=A.leads||[],sites=A.sites||[];
+  const tier=v=>v==null?'':v<=1?'g1':v<=2?'g2':'g3';
+  const deg=v=>v==null?'–':(+v).toFixed(1)+'°';
+  const dir=b=>b==null?'':Math.abs(b)<0.3?'冷暖相當':(b<0?'偏冷 ':'偏暖 ')+Math.abs(b).toFixed(1)+'°';
+  const head=`<thead><tr><th scope="col" style="text-align:left">地點</th>${L.map(l=>`<th scope="col">提前 ${esc(l)}</th>`).join('')}<th scope="col">整體</th><th scope="col">誤差 2° 以內</th></tr></thead>`;
+  const rows=sites.map(x=>{
+    const by=new Map((x.by_lead||[]).map(r=>[r[0],r]));
+    return `<tr class="${x.id===sel?'on':''}"><th scope="row">${esc(x.name)}</th>${L.map((_,i)=>{const r=by.get(i);return `<td>${r?`<b class="${tier(r[2])}">${deg(r[2])}</b>`:'<span class="meta">–</span>'}</td>`}).join('')}
+      <td><b class="${tier(x.mae)}">${deg(x.mae)}</b><div class="bs">${esc(dir(x.bias))}</div></td><td>${x.within2!=null?esc(x.within2)+'%':'–'}</td></tr>`}).join('');
+  const flags=sites.filter(x=>x.bias!=null&&Math.abs(x.bias)>=2).map(x=>`<div class="flag"><b>${esc(x.name)}</b>：預報幾乎每次都比實測${x.bias<0?'低':'高'}，平均差 ${Math.abs(x.bias).toFixed(1)}°C，而且提前多久都一樣。誤差方向這麼一致，比較可能是比對用的${esc(x.wx_station?.[0])}氣象站（距場地約 ${esc(x.wx_station?.[1])} 公里）所在環境的特性，不一定是預報不準，還在確認中。</div>`).join('');
+  const rn=A.rain||{},rr=rn.rain_slots||0,span=(a,b)=>a&&b?md(a)+'–'+md(b):'';
+  let rain;
+  if(!rn.slots)rain=`<div class="pend"><div><b>資料累積中</b>還沒有可以比對的降雨時段。</div></div>`;
+  else if(rr===0)rain=`<div class="pend"><div><b>資料累積中，尚無下雨樣本</b>比對期間（${esc(span(rn.from,rn.to))}）各地點的雨量站都沒有記錄到降雨，所以還無法判斷「說會下雨時有沒有下」。等有下雨的日子累積起來，這裡會顯示命中情形。</div></div>`;
+  else if(rr<10)rain=`<div class="pend"><div><b>資料累積中</b>目前只有 ${esc(rr)} 個時段有下雨，樣本還太少，先不計算命中情形。</div></div>`;
+  else rain=`<p>比對期間（${esc(span(rn.from,rn.to))}）有 ${esc(rr)} 個預報時段實際下雨。這些時段預報的降雨機率平均 <b>${esc(rn.pop_wet)}%</b>，沒下雨的時段平均 <b>${esc(rn.pop_dry)}%</b>，兩者差距越大，代表降雨機率越能分辨會不會下雨。</p>`;
+  el.innerHTML=`<h2>預報準不準</h2>
+    <p>我們每小時保存各地點的鄉鎮預報，等時間到了再和附近氣象站、雨量站的實測比對，看「提前多久的預報」比較可靠。</p>
+    <h3>氣溫：平均差幾度</h3>
+    <div class="meta">比對期間 ${esc(span(A.temp_from,A.temp_to))}，共 ${esc((A.temp_n||0).toLocaleString('zh-TW'))} 筆逐時預報與實測。數字是預報和實測相差的平均度數，越小越準。</div>
+    <div class="swipe">表格可左右滑動查看各提前時間</div><div class="tw"><table>${head}<tbody>${rows}</tbody></table></div>
+    <div class="key"><span><b class="g1">1° 以內</b>很準</span><span><b class="g2">1–2°</b>還可以</span><span><b class="g3">2° 以上</b>差較多</span><span>「偏冷」代表預報比實測低</span></div>
+    ${flags}
+    <h3>降雨：說會下雨時有沒有下</h3>
+    ${rain}
+    <p class="meta" style="margin-top:12px">提前時間從本站第一次取得該版預報起算（氣象署預報沒有標示發布時間）。實測取自離地點最近的測站，和場地本身可能略有差異。資料來源：中央氣象署開放資料。</p>`;
+}
+
 function renderAll(){
   if(!D.sites.length){$('body').innerHTML='<div class="state">目前沒有設定地點。</div>';return}
   if(!D.sites.some(s=>s.id===sel))sel=D.sites[0].id;
   const s=D.sites.find(x=>x.id===sel);
-  renderCards();renderBody(s);renderWeek(s);
+  renderCards();renderBody(s);renderWeek(s);if(A!==undefined)renderAcc();
   $('sub').textContent=`${D.sites.length} 個地點的即時觀測、雷達降水與鄉鎮預報`;
   $('upd').textContent='資料整理時間 '+md(D.generated_at)+' '+hm(D.generated_at);
 }
 
-async function viaFetch(){
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
-  try{const r=await fetch(SB_URL+'/rest/v1/rpc/public_dashboard',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});
+async function viaFetch(fn,ms){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||6000);
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});
     if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}
 }
-async function viaMcp(){
+async function viaMcp(fn){
   const mcp=await window.claude?.use?.('mcp');if(!mcp)throw {code:'no_mcp'};
-  const res=await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:'select public.public_dashboard()::text as j'});
+  const res=await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:`select public.${fn}()::text as j`});
   let p=res.payload;if(p&&typeof p==='object'&&'result' in p)p=p.result;
   if(typeof p!=='string')p=JSON.stringify(p);
   const a=p.indexOf('[{'),z=p.lastIndexOf('}]');if(a<0||z<0)throw {code:'parse'};
   return JSON.parse(JSON.parse(p.slice(a,z+2))[0].j);
 }
+async function loadAcc(viaConnector){
+  try{A=viaConnector?await viaMcp('public_accuracy'):await viaFetch('public_accuracy',15000)}catch(e){A=null}
+  if(D)renderAcc();
+}
 async function load(){
   let src='';
-  try{D=await viaFetch();src='直接讀取資料庫'}catch(e){
-    try{$('body').innerHTML='<div class="state">正在透過 Supabase 連接器讀取…</div>';D=await viaMcp();src='經由你的 Supabase 連接器讀取'}
+  try{D=await viaFetch('public_dashboard');src='直接讀取資料庫';loadAcc(false)}catch(e){
+    try{$('body').innerHTML='<div class="state">正在透過 Supabase 連接器讀取…</div>';D=await viaMcp('public_dashboard');src='經由你的 Supabase 連接器讀取';loadAcc(true)}
     catch(e2){
       const c=e2?.code;
       const msg=c==='server_not_connected'?'要在這裡看到資料，請先在 claude.ai 設定的「連接器」加入 Supabase。':
