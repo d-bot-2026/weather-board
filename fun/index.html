@@ -165,7 +165,7 @@ function render(){
  const seen=new Set(),top10=top.filter(x=>!seen.has(x.i)&&seen.add(x.i)).slice(0,10);
  const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
  const rime=mt.filter(m=>m.c===3).sort((a,b)=>a.t-b.t)[0];
- // 主角：霧凇 > 寒流 > 彩虹 > 平地最冷（06~09 時為今晨最低）
+ // 主角：霧淞 > 寒流 > 彩虹 > 平地最冷（06~09 時為今晨最低）
  let hero,heroCold=true,heroShare;const lowMode=h>=6&&h<9;
  const H=(cls,im,tag,h1,big,p,foot)=>`<div class="card hero ${cls}" style="--img:url(img/hero-${im}.webp)"><div class="art"></div><div class="txt"><span class="tag">${tag}</span><h1>${h1}</h1><div class="big">${big}</div><p>${p}</p><p class="foot">${foot}</p></div>${shareBtn('hero')}</div>`;
  if(rime){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
