@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天氣趣味看板（試驗版）</title>
+<meta name="description" content="全台最冷排行、今晚暖身、曬衣、彩虹機會與季節曆。資料來源：中央氣象署。">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a33;--mute:#6b7680;--line:#e6e1d8;--cold:#2f6fb5;--warm:#d2622a;--pink:#d9577f;--green:#3d8b5a;--rb1:#e05a5a}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 20px;border-bottom:1px solid var(--line);background:#fffdf8}
+.logo{font-size:20px;font-weight:800;letter-spacing:1px}.logo small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.term{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+.loc{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:14px}
+select,button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink)}
+button{cursor:pointer}button:hover{background:#f3efe7}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 30px}
+.grid{display:grid;gap:18px;margin-bottom:18px}.g2{grid-template-columns:1.4fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g2e{grid-template-columns:1fr 1fr}
+@media(max-width:860px){.g2,.g3,.g2e{grid-template-columns:1fr}.loc{margin-left:0}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative}
+h2{font-size:17px;margin:0 0 2px}.sub{font-size:12px;color:var(--mute)}
+.hero{background:linear-gradient(135deg,#1d3557,#457b9d);color:#fff;border:none;overflow:hidden}
+.hero.rb{background:linear-gradient(135deg,#355c7d,#6c5b7b 55%,#c06c84)}
+.hero .tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);margin-bottom:8px}
+.hero h1{font-size:26px;margin:0 0 4px}.hero .big{font-size:58px;font-weight:800;line-height:1.1;margin:4px 0}
+.hero p{margin:3px 0;opacity:.92;font-size:15px}.hero .foot{font-size:12px;opacity:.75;margin-top:10px}
+.hero .icon{position:absolute;right:20px;top:14px;font-size:80px;opacity:.22}
+.tabs{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}.tabs button{padding:3px 10px;border-radius:999px;font-size:13px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+ol.rank{margin:6px 0 0;padding:0;list-style:none}ol.rank li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+ol.rank .n{color:var(--mute);width:22px;display:inline-block}ol.rank .c{color:var(--mute);font-size:12px;margin-left:6px}ol.rank b{color:var(--cold);white-space:nowrap}
+.share{position:absolute;right:14px;top:14px;font-size:12px;padding:3px 8px;border-radius:8px;color:var(--mute)}
+.stars{font-size:24px;color:var(--warm);letter-spacing:2px;margin:6px 0 2px}.stars i{color:#e6ddd0;font-style:normal}
+.line{font-size:15px;margin:4px 0 8px}.meta{font-size:12px;color:var(--mute)}
+.rep{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rep button{font-size:13px;padding:4px 10px;border-radius:999px}.rep span{font-size:12px;color:var(--mute)}
+.tl{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}.tl div{text-align:center;font-size:11px;color:var(--mute)}
+.tl .cell{height:34px;border-radius:8px;background:#f1eef8;display:flex;align-items:center;justify-content:center;font-size:16px}
+.tl .day{grid-column:1/-1;text-align:left;font-size:12px;color:var(--ink);margin-top:4px}
+.compass{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:6px}.compass svg{flex:none}
+.cal ul{padding:0;margin:6px 0 0;list-style:none}.cal li{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line);display:flex;gap:12px}.cal b{width:64px;flex:none;color:var(--green)}
+.warn{background:#fff3cd;border:1px solid #e9d38a;border-radius:10px;padding:6px 10px;font-size:13px;margin-bottom:12px}
+.state{padding:60px 20px;text-align:center;color:var(--mute)}
+footer{font-size:12px;color:var(--mute);text-align:center;padding:16px;border-top:1px solid var(--line)}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a33;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
+</style></head><body>
+<header><div class="logo">天氣趣味看板<small>試驗版・名稱未定</small></div><div class="term" id="term"></div>
+<div class="loc">📍<select id="cty"></select><select id="twn"></select><button id="geo" title="用目前位置">定位</button></div></header>
+<main id="main"><div class="state">資料載入中…</div></main>
+<footer>資料來源：中央氣象署開放資料（自動氣象站即時觀測、鄉鎮天氣預報）。生活指數與彩虹機會依氣象署預報與太陽位置計算，僅供生活參考，非天氣預報；特報與災害資訊請以<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a>發布為準。網友回報為使用者目擊，未經查證。</footer>
+<div class="toast" id="toast"></div>
+<script>
+const SB_URL='https://irjlmimefhijhogznxyq.supabase.co';
+const SB_KEY='sb_publishable_b_NSM-IbOEo3A6Omg9C00w_fzW9j_pg';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HOT_SPRINGS=['臺北市北投區','新北市烏來區','新北市萬里區','新北市金山區','宜蘭縣礁溪鄉','宜蘭縣蘇澳鎮','苗栗縣泰安鄉','臺中市和平區','南投縣仁愛鄉','南投縣埔里鎮','臺南市白河區','高雄市桃源區','屏東縣車城鄉','臺東縣卑南鄉','臺東縣金峰鄉','花蓮縣萬榮鄉','花蓮縣瑞穗鄉','新竹縣尖石鄉','桃園市復興區','嘉義縣中埔鄉'];
+// 節氣（中央氣象署曆象資料，臺灣時間）與天象、季節事件；每年年初人工維護
+const TERMS=[['大雪','2026-12-07'],['冬至','2026-12-22'],['小寒','2027-01-05'],['大寒','2027-01-20'],['立春','2027-02-04'],['雨水','2027-02-19'],['驚蟄','2027-03-06']];
+const EVENTS=[['2026-12-14','雙子座流星雨極大期前後','天文'],['2026-12-22','冬至（04:50）湯圓日','節氣'],['2027-01-01','元旦日出','活動'],['2027-01-04','象限儀座流星雨極大期前後','天文'],['2027-01-05','小寒','節氣'],['2027-01-20','大寒','節氣'],['2027-01-25','氣象署「台版櫻花前線」花期預報（九族八重櫻、阿里山吉野櫻）陸續發布','花季'],['2027-02-04','立春','節氣']];
+let D=null,TI=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+const fmtT=e=>new Date(e*1000).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});
+const twParts=e=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hour12:false}).formatToParts(new Date(e*1000));const o={};p.forEach(x=>o[x.type]=x.value);return {d:`${o.year}-${o.month}-${o.day}`,h:+o.hour%24}};
+const today=()=>twParts(Date.now()/1000).d;
+const dayName=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n===0?'今天':n===1?'明天':n===2?'後天':d.slice(5).replace('-','/')};
+function stars(s){const n=Math.max(0,Math.min(5,Math.round(s)));return '★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i>'}
+// 太陽位置（簡化天文公式，精度約 1 度）
+function sun(lat,lon,ms){const r=Math.PI/180,d=ms/864e5-10957.5,g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r;
+ const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=((18.697374558+24.06570982441908*d)%24)*15,H=((gmst+lon)*r-ra),la=lat*r;
+ const el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H));const az=Math.atan2(-Math.sin(H),Math.tan(dec)*Math.cos(la)-Math.sin(la)*Math.cos(H));
+ return {el:el/r,az:((az/r)+360)%360}}
+const DIRS=['北','東北','東','東南','南','西南','西','西北'];const dirOf=a=>DIRS[Math.round(((a%360)+360)%360/45)%8];
+// ---- 指數 ----
+const W=i=>i==null?'':D.wxd[i]??'';
+function slotAt(ti,k){const r=D.fc[ti]?.[k];return r?{at:r[0],rh:r[1],pop:r[2],wx:W(r[3]),wind:r[4]}:null}
+function slotIndexFor(dayOffset,hour){const b=D.base*1000,target=new Date(today()+'T00:00:00+08:00').getTime()+dayOffset*864e5+hour*36e5;const k=Math.round((target-b)/108e5);return k>=0&&k<16?k:-1}
+function hotpot(ti){let k=slotIndexFor(0,18);if(k<0)k=slotIndexFor(1,18);const s=slotAt(ti,k);if(!s||s.at==null)return null;
+ let v=s.at<=8?5:s.at<=11?4:s.at<=14?3:s.at<=17?2:s.at<=20?1.5:1;const wet=(s.pop??0)>=50||(s.rh??0)>=88;if(wet)v+=1;v=Math.min(5,Math.max(1,v));
+ const txt=v>=5?'濕冷到骨子裡，麻辣鍋排隊要提早':v>=4?'吃鍋的好晚上，記得先訂位':v>=3?'微涼，來個個人小火鍋剛好':v>=2?'吃鍋會流汗，薑母鴨可以再等等':'太暖了，今晚吃冰比較合理';return {v,s,wet,txt}}
+function hotspring(ti){const t=D.towns[ti];if(!HOT_SPRINGS.includes(t[1]+t[2]))return null;const wd=new Date().getDay();let k=slotIndexFor(0,18);if(k<0)k=slotIndexFor(1,18);const s=slotAt(ti,k);if(!s||s.at==null)return null;
+ let v=s.at<=10?5:s.at<=13?4:s.at<=16?3:s.at<=20?2:1;if((s.wind??0)>=6)v-=1;v=Math.min(5,Math.max(1,v));const open=(s.pop??100)<30;return {v,s,open,txt:(v>=4?'冷冷的晚上最適合泡湯':v>=3?'泡湯舒服，泡完別吹風':'有點暖，泡完記得補水')+(open?'，適合露天':'，建議室內湯屋')}}
+function laundry(ti){const ks=[slotIndexFor(1,9),slotIndexFor(1,12)].filter(k=>k>=0);const ss=ks.map(k=>slotAt(ti,k)).filter(Boolean);if(!ss.length)return null;
+ const pop=Math.max(...ss.map(s=>s.pop??0)),rh=ss.reduce((a,s)=>a+(s.rh??80),0)/ss.length,wind=ss.reduce((a,s)=>a+(s.wind??0),0)/ss.length,wx=ss.map(s=>s.wx).join('、');
+ let v;if(pop>=50)v=1;else{v=5;if(pop>=30)v-=1;if(rh>85)v-=2;else if(rh>75)v-=1;if(/陰/.test(wx)&&!/晴/.test(wx))v-=1;if(wind>=3)v+=.5;v=Math.min(5,Math.max(1,v))}
+ const txt=v>=4.5?'大太陽等級，棉被也拿出來曬':v>=3.5?'曬得乾，早點晾出去':v>=2.5?'勉強可以，厚衣服就別了':v>=1.5?'很難乾，建議室內晾加電風扇':'別掙扎了，烘衣機見';return {v,pop,rh:Math.round(rh),wx,txt}}
+function rainbowSlots(ti){const t=D.towns[ti],out=[];for(let k=0;k<16;k++){const s=slotAt(ti,k),t0=D.base*1000+k*108e5;let best=null;
+  for(let m=30;m<180;m+=30){const p=sun(t[3],t[4],t0+m*6e4);if(p.el>0&&p.el<42&&(!best||Math.abs(p.el-20)<Math.abs(best.el-20)))best=p}
+  if(!s||!best){out.push({k,t0,v:0,day:!!best});continue}
+  const sunF=best.el>=5&&best.el<=35?1:.6,shower=/陣雨|短暫雨|雷/.test(s.wx),rainF=shower?1:/雨/.test(s.wx)?.35:0;
+  const popF=s.pop==null?0:Math.max(.2,1-Math.abs(s.pop-50)/50);
+  const nb=[slotAt(ti,k-1),slotAt(ti,k+1)].filter(Boolean).map(x=>x.wx).join('');
+  const lightF=/晴/.test(s.wx)?1:/多雲/.test(s.wx)?.75:/晴|多雲/.test(nb)?.5:.2;
+  const v=Math.round(5*sunF*rainF*popF*lightF*2)/2;out.push({k,t0,v,day:true,az:(best.az+180)%360,el:best.el,wx:s.wx,pop:s.pop})}
+ return out}
+// ---- 畫面 ----
+function shareText(txt){const url=location.href.split('#')[0];if(navigator.share)navigator.share({text:txt,url}).catch(()=>{});else navigator.clipboard.writeText(txt+' '+url).then(()=>toast('已複製分享文字'))}
+async function report(kind,value,btn){try{const r=await fetch(SB_URL+'/rest/v1/rpc/fun_report',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kind:kind,p_value:value,p_geocode:D.towns[TI][0]})});const j=await r.json();
+ if(j.ok){toast('感謝回報！今天全台第 '+j.today+' 筆');if(btn){btn.disabled=true;btn.textContent='已回報 ✓'}}else toast('回報失敗')}catch(e){toast('回報失敗，請稍後再試')}}
+function rankList(rows,kind){return '<ol class="rank">'+(rows||[]).map((r,i)=>kind==='low'
+ ?`<li><span><span class="n">${i+1}</span>${esc(r[0])}<span class="c">${esc(r[1])}${esc(r[2])}・${fmtT(r[4])}</span></span><b>${r[3].toFixed(1)}°C</b></li>`
+ :kind==='county'?`<li><span><span class="n">${i+1}</span>${esc(r[0])}<span class="c">${esc(r[1])}站・${esc(r[2])}</span></span><b>${r[3].toFixed(1)}°C</b></li>`
+ :`<li><span><span class="n">${i+1}</span>${esc(r[0])}<span class="c">${esc(r[1])}${esc(r[2])}${r[4]>=1000?'・海拔 '+Math.round(r[4])+' m':''}</span></span><b>${r[3].toFixed(1)}°C</b></li>`).join('')+'</ol>'}
+function nearestStation(ti){const t=D.towns[ti];return t[6]!=null?{n:t[5],t:t[6]}:null}
+function render(){
+ const C=D.cold,t=D.towns[TI],place=t[1]+t[2],h=twParts(Date.now()/1000).h,stale=Date.now()/1000-D.obs_t>90*60;
+ const hp=hotpot(TI),hs=hotspring(TI),ld=laundry(TI),rb=rainbowSlots(TI);
+ // 全台彩虹前 10（今天與明天）
+ const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(s.v>=2&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
+ const seen=new Set(),top10=top.filter(x=>!seen.has(x.i)&&seen.add(x.i)).slice(0,10);
+ const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
+ const rime=mt.filter(m=>m.c===3).sort((a,b)=>a.t-b.t)[0];
+ // 主角：霧凇 > 寒流 > 彩虹 > 全台最冷
+ let hero,heroCold=true;const lowMode=h>=6&&h<9;
+ if(rime)hero=`<div class="card hero"><div class="icon">❄</div><span class="tag">今天的主角・觀測事實</span><h1>${esc(rime.n)}此刻</h1><div class="big">${rime.t.toFixed(1)}°C</div><p>濕度 ${rime.rh}%、風速 ${rime.w} m/s　霧凇條件符合 3 項中的 3 項</p><p class="foot">觀測時間 ${fmtT(D.obs_t)}　資料來源：中央氣象署自動氣象站</p></div>`;
+ else if(C.tp!=null&&C.tp<=10)hero=`<div class="card hero"><div class="icon">🥶</div><span class="tag">今天的主角・觀測事實</span><h1>臺北站已達寒流等級低溫</h1><div class="big">${C.tp.toFixed(1)}°C</div><p>全台 ${C.c10} 站低於 10°C、${C.c6} 站低於 6°C</p><p class="foot">觀測時間 ${fmtT(D.obs_t)}　資料來源：中央氣象署</p></div>`;
+ else if(top10[0]&&top10[0].v>=3.5){heroCold=false;const x=top10[0],tt=D.towns[x.i];hero=`<div class="card hero rb"><div class="icon">🌈</div><span class="tag">今天的主角・彩虹機會</span><h1>${esc(tt[1]+tt[2])}</h1><div class="big">${stars(x.v).replace(/<i>.*<\/i>/,'')}</div><p>${fmtT(x.t0/1000)}~${fmtT(x.t0/1000+10800)} 有機會看到彩虹，朝${dirOf(x.az)}方看</p><p class="foot">依中央氣象署鄉鎮預報與太陽位置計算，僅供參考</p></div>`}
+ else{const f=(lowMode?C.low:C.flat)?.[0];hero=`<div class="card hero"><div class="icon">🌡</div><span class="tag">今天的主角・觀測事實</span><h1>${lowMode?'今晨平地最低溫':'此刻平地最冷'}：${esc(f?.[0])}</h1><div class="big">${(lowMode?f?.[3]:f?.[3])?.toFixed(1)}°C</div><p>${esc(f?.[1])}${esc(f?.[2])}　｜　全台最冷：${esc(C.all?.[0]?.[0])} ${C.all?.[0]?.[3]?.toFixed(1)}°C</p><p class="foot">觀測時間 ${fmtT(D.obs_t)}　資料來源：中央氣象署自動氣象站</p></div>`}
+ const ns=nearestStation(TI);
+ const coldCard=`<div class="card"><button class="share" data-share="cold">分享</button><h2>${lowMode?'今晨最低溫榜':'此刻全台最冷的地方'}</h2><div class="sub">自動氣象站即時觀測，${fmtT(D.obs_t)} 更新・共 ${C.n} 站</div>
+  <div class="tabs" id="ctabs"><button data-b="all">全台</button><button data-b="flat">平地</button><button data-b="low">今晨最低</button><button data-b="county">各縣市</button></div><div id="clist"></div>
+  <div class="sub" style="margin-top:8px">臺北站 ${C.tp!=null?C.tp.toFixed(1)+'°C，'+(C.tp<=10?'已達寒流門檻（10°C）':'距寒流門檻（10°C）還差 '+(C.tp-10).toFixed(1)+'°C'):'暫無資料'}　｜　${esc(t[2])}附近（${esc(ns?.n||'—')}站）${ns?ns.t.toFixed(1)+'°C':'—'}</div>
+  <div class="rep"><span>你那邊冷嗎？</span><button data-rep="cold" data-v="凍">🥶 好冷</button><button data-rep="cold" data-v="涼">🧥 還好</button><button data-rep="cold" data-v="暖">👕 不冷</button></div></div>`;
+ const mtCard=mt.length?`<div class="card"><h2>⛰ 高山此刻</h2><div class="sub">海拔 2,500 公尺以上測站・霧凇條件：低於 0°C、濕度 95% 以上、有風</div><ol class="rank">${mt.map(m=>`<li><span>${esc(m.n)}<span class="c">海拔 ${Math.round(m.alt)} m・濕度 ${m.rh??'—'}%・霧凇條件 ${m.c}/3</span></span><b>${m.t!=null?m.t.toFixed(1)+'°C':'—'}</b></li>`).join('')}</ol><div class="sub" style="margin-top:6px">降雪與道路資訊請看<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a>與公路單位即時影像</div></div>`:'';
+ const wkend=[5,6,0].includes(new Date().getDay());
+ const warmCard=`<div class="card"><button class="share" data-share="warm">分享</button><h2>${wkend&&hs?'♨️ 今晚泡湯指數':'🍲 今晚火鍋指數'}</h2>${(wkend&&hs)?`<div class="stars">${stars(hs.v)}</div><div class="line">${hs.txt}</div><div class="meta">${esc(place)} 18~21 時體感約 ${hs.s.at}°C、降雨機率 ${hs.s.pop??'—'}%</div>`:hp?`<div class="stars">${stars(hp.v)}</div><div class="line">${hp.txt}</div><div class="meta">${esc(place)} 18~21 時體感約 ${hp.s.at}°C、降雨機率 ${hp.s.pop??'—'}%${hp.wet?'（濕冷加分）':''}${hs?`<br>本地泡湯指數 ${'★'.repeat(Math.round(hs.v))}：${hs.txt}`:''}</div>`:'<div class="meta">暫無預報</div>'}
+  <div class="meta" style="margin-top:6px">依中央氣象署鄉鎮預報計算，僅供生活參考</div><div class="rep"><button data-rep="${wkend&&hs?'hotspring':'hotpot'}" data-v="yes">${wkend&&hs?'♨️ 今天有泡':'🍲 今天有吃鍋'}</button></div></div>`;
+ const ldCard=`<div class="card"><button class="share" data-share="ld">分享</button><h2>👕 明天曬衣指數</h2>${ld?`<div class="stars">${stars(ld.v)}</div><div class="line">${ld.txt}</div><div class="meta">${esc(place)} 明天 9~15 時：${esc(ld.wx)}、降雨機率最高 ${ld.pop}%、濕度約 ${ld.rh}%</div>`:'<div class="meta">暫無預報</div>'}
+  <div class="meta" style="margin-top:6px">依中央氣象署鄉鎮預報計算；沒有日照資料，以天氣描述代替</div><div class="rep"><span>今天衣服乾了嗎？</span><button data-rep="laundry" data-v="乾">乾了</button><button data-rep="laundry" data-v="半乾">半乾</button><button data-rep="laundry" data-v="濕">還是濕的</button></div></div>`;
+ const dayRb=rb.filter(s=>s.day),bestMine=[...rb].filter(s=>s.t0+108e5>Date.now()).sort((a,b)=>b.v-a.v)[0];
+ const tlHtml=(()=>{let html='',cur='';for(const s of rb){if(!s.day)continue;const p=twParts(s.t0/1000);if(p.d!==cur){cur=p.d;html+=`<div class="day">${dayName(p.d)}</div>`}
+   html+=`<div><div class="cell" style="opacity:${s.v>0?.35+s.v/7.7:.35}" title="${esc(s.wx||'')}">${s.v>=3?'🌈':s.v>=1?'🌦':'·'}</div>${String(p.h).padStart(2,'0')}時</div>`}return html})();
+ const compass=bestMine&&bestMine.v>=1?`<div class="compass"><svg width="54" height="54" viewBox="-27 -27 54 54"><circle r="25" fill="#f6f2fb" stroke="#d8cfe8"/><text y="-15" text-anchor="middle" font-size="9" fill="#888">北</text><g transform="rotate(${bestMine.az})"><path d="M0,-20 L5,4 L0,0 L-5,4Z" fill="#c06c84"/></g></svg><span>機會最高：${fmtT(bestMine.t0/1000)}~${fmtT(bestMine.t0/1000+10800)}，背對太陽朝<b>${dirOf(bestMine.az)}方</b>看，彩虹頂端約仰角 ${Math.max(0,Math.round(42-bestMine.el))} 度</span></div>`:'<div class="meta">未來兩天這裡彩虹機會不高</div>';
+ const rbCard=`<div class="card"><button class="share" data-share="rb">分享</button><h2>🌈 彩虹機會（試驗版）</h2><div class="sub">${esc(place)}・每格 3 小時，圖示越明顯機會越高</div><div class="tl">${tlHtml}</div>${compass}
+  <div class="meta" style="margin-top:6px">依中央氣象署鄉鎮預報（陣雨、晴雨交替、降雨機率）與太陽高度角計算，為機會指數，不代表一定出現</div><div class="rep"><button data-rep="rainbow" data-v="seen">🌈 我看到彩虹了</button></div></div>`;
+ const rbTop=`<div class="card"><h2>未來兩天全台彩虹機會前 10 名</h2><div class="sub">依鄉鎮預報與太陽位置計算・點名稱可切換到該地</div><ol class="rank">${top10.length?top10.map((x,i)=>{const tt=D.towns[x.i];return `<li><span><span class="n">${i+1}</span><a href="#" data-goto="${x.i}">${esc(tt[1]+tt[2])}</a><span class="c">${dayName(twParts(x.t0/1000).d)} ${fmtT(x.t0/1000)}~${fmtT(x.t0/1000+10800)}・朝${dirOf(x.az)}看</span></span><b style="color:#c06c84">${'★'.repeat(Math.round(x.v))}</b></li>`}).join(''):'<li>目前沒有機會較高的地方</li>'}</ol></div>`;
+ const td=today(),evs=EVENTS.filter(e=>e[0]>=td).slice(0,6);
+ const calCard=`<div class="card cal"><h2>📅 接下來會發生什麼</h2><div class="sub">節氣依中央氣象署曆象資料・天象與活動日期為參考</div><ul>${evs.map(e=>`<li><b>${e[0].slice(5).replace('-','/')}</b><span>${esc(e[1])}<span class="c" style="color:var(--mute);font-size:12px">・${e[2]}・${Math.round((new Date(e[0]+'T00:00:00+08:00')-new Date(td+'T00:00:00+08:00'))/864e5)} 天後</span></span></li>`).join('')}</ul></div>`;
+ $('#main').innerHTML=(stale?`<div class="warn">觀測資料已超過 90 分鐘沒有更新（最後 ${fmtT(D.obs_t)}），排行可能不是最新。</div>`:'')+
+  `<section class="grid g2">${hero}${coldCard}</section>`+
+  `<section class="grid g3">${heroCold?rbCard+warmCard+ldCard:warmCard+ldCard+rbCard}</section>`+
+  `<section class="grid g2e">${rbTop}${mtCard||calCard}</section>`+
+  (mtCard?`<section class="grid g2e">${calCard}<div></div></section>`:'');
+ const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('#clist').innerHTML=rankList(C[b],b)};
+ document.querySelectorAll('#ctabs button').forEach(x=>x.onclick=()=>setBoard(x.dataset.b));setBoard(lowMode?'low':'all');
+ document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>report(b.dataset.rep,b.dataset.v,b));
+ document.querySelectorAll('[data-goto]').forEach(a=>a.onclick=ev=>{ev.preventDefault();setTown(+a.dataset.goto)});
+ const S={cold:()=>`此刻全台最冷：${C.all?.[0]?.[0]} ${C.all?.[0]?.[3]?.toFixed(1)}°C，平地最冷：${C.flat?.[0]?.[0]} ${C.flat?.[0]?.[3]?.toFixed(1)}°C（中央氣象署觀測 ${fmtT(D.obs_t)}）`,
+  warm:()=>hp?`${place}今晚火鍋指數 ${'★'.repeat(Math.round(hp.v))}：${hp.txt}`:'',ld:()=>ld?`${place}明天曬衣指數 ${'★'.repeat(Math.round(ld.v))}：${ld.txt}`:'',
+  rb:()=>bestMine&&bestMine.v>=1?`${place} ${fmtT(bestMine.t0/1000)} 起有彩虹機會，朝${dirOf(bestMine.az)}方看 🌈`:`未來兩天彩虹機會最高：${top10[0]?D.towns[top10[0].i][1]+D.towns[top10[0].i][2]:'—'}`};
+ document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareText(S[b.dataset.share]()));
+}
+function renderTerm(){const td=today();let cur=TERMS[0],next=null;for(let i=0;i<TERMS.length;i++){if(TERMS[i][1]<=td)cur=TERMS[i];else{next=TERMS[i];break}}
+ $('#term').textContent=`節氣：${cur[0]}`+(next?`　｜　${next[0]}倒數 ${Math.round((new Date(next[1]+'T00:00:00+08:00')-new Date(td+'T00:00:00+08:00'))/864e5)} 天`:'')}
+function fillTowns(){const ctys=[...new Set(D.towns.map(t=>t[1]))];$('#cty').innerHTML=ctys.map(c=>`<option>${esc(c)}</option>`).join('');
+ const sync=()=>{const c=$('#cty').value;$('#twn').innerHTML=D.towns.map((t,i)=>t[1]===c?`<option value="${i}">${esc(t[2])}</option>`:'').join('')};
+ $('#cty').onchange=()=>{sync();setTown(+$('#twn').value)};$('#twn').onchange=()=>setTown(+$('#twn').value);
+ $('#geo').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{let bi=0,bd=1e9;D.towns.forEach((t,i)=>{const d=(t[3]-p.coords.latitude)**2+(t[4]-p.coords.longitude)**2;if(d<bd){bd=d;bi=i}});setTown(bi)},()=>toast('無法取得位置'));
+ window._syncTowns=sync}
+function setTown(i){TI=i;localStorage.setItem('fun_town',D.towns[i][0]);$('#cty').value=D.towns[i][1];window._syncTowns();$('#twn').value=i;render()}
+async function load(){renderTerm();
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=await r.json()}
+ catch(e){$('#main').innerHTML='<div class="state">暫時讀不到資料，請稍後重新整理。（'+esc(e.message)+'）</div>';return}
+ fillTowns();const saved=localStorage.getItem('fun_town');let i=D.towns.findIndex(t=>t[0]===saved);if(i<0)i=D.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區');setTown(Math.max(0,i))}
+load();setInterval(load,10*60*1000);
+</script></body></html>
