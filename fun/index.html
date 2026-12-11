@@ -17,6 +17,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px
 .logo{font-size:20px;font-weight:800;letter-spacing:.5px}.logo small{font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:#fff}
 .term{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:#fff}
 .loc{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:14px;flex-wrap:wrap}.loc img{width:26px;height:26px}
+.pvlink{font-size:13px;color:var(--mute);text-decoration:none;border:1px dashed var(--line);border-radius:999px;padding:4px 10px;background:#fff}.pvlink:hover{color:var(--ink)}
+.pvbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvbar a{font-size:12px;text-decoration:none;color:var(--ink);background:#fff;border:1px solid #f0dca0;border-radius:999px;padding:2px 10px}.pvbar a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}.lang button{border:none;border-radius:0;padding:5px 10px;font-size:13px;color:var(--mute)}.lang button.on{background:var(--ink);color:#fff}
 select,button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;color:var(--ink)}
 button{cursor:pointer}button:hover{background:var(--soft)}
@@ -51,6 +53,7 @@ ol.rank li.top .n{color:#fff;background:var(--cold);border-radius:50%;width:20px
 .compass{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:6px}.compass svg{flex:none}
 .cal ul{padding:0;margin:6px 0 0;list-style:none}.cal li{font-size:14px;padding:7px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px;align-items:center}.cal li img{width:34px;height:34px;flex:none}.cal b{width:46px;flex:none;color:var(--green)}
 .cal .c{color:var(--mute);font-size:12px}
+.slim{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px}.slim>div:nth-child(2){flex:1;min-width:200px}.slimimg{width:72px}
 .empty{text-align:center;padding:10px 0 4px;color:var(--mute);font-size:13px}.empty img{width:120px;display:block;margin:0 auto 4px}
 .warn{background:#fff6dc;border:1px solid #f0dca0;border-radius:12px;padding:6px 10px;font-size:13px;margin-bottom:12px}
 .state{padding:50px 20px;text-align:center;color:var(--mute)}.state img{width:200px;display:block;margin:0 auto 10px}
@@ -60,7 +63,7 @@ footer a,.card a{color:var(--cold)}
 </style></head><body>
 <header><div class="logo"><span id="brand">天氣趣味看板</span><small id="brandSmall">試驗版・名稱未定</small></div><div class="term" id="term"></div>
 <div class="loc"><img src="img/ic-pin.webp" alt=""><select id="cty"></select><select id="twn"></select><button id="geo">定位</button>
-<div class="lang" id="lang"><button data-l="zh">中</button><button data-l="en">EN</button><button data-l="ja">日</button></div></div></header>
+<a class="pvlink" href="preview.html">預覽</a><div class="lang" id="lang"><button data-l="zh">中</button><button data-l="en">EN</button><button data-l="ja">日</button></div></div></header>
 <main id="main"><div class="state"><img src="img/empty-loading.webp" alt=""><span id="loadingTxt">資料載入中…</span></div></main>
 <footer id="footer"></footer>
 <div class="toast" id="toast"></div>
@@ -77,19 +80,34 @@ const EVENTS=[['2026-12-14','gem','astro','e-meteor'],['2026-12-22','solstice','
 // ---- 語言 ----
 const LANGS=['zh','en','ja'];
 let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(LANGS.includes(q))return q;const s=localStorage.getItem('fun_lang');if(LANGS.includes(s))return s;const n=(navigator.language||'').toLowerCase();return n.startsWith('ja')?'ja':n.startsWith('zh')?'zh':n?'en':'zh'})();
-let L=I18N[LANG],NAMES=null;
+// 英日文尚未定稿：缺的字串先用繁中（Dean 12/11：穩定後再更新英日文）
+const LD=l=>Object.assign({},I18N.zh,I18N[l]);
+let L=LD(LANG),NAMES=null;
 const JA_MAP={'臺':'台','區':'区','鄉':'郷','縣':'県','灣':'湾','雙':'双','鄉':'郷','關':'関','萬':'万','龜':'亀','鹽':'塩','壢':'壢','蘆':'芦','豐':'豊','礁':'礁','櫻':'桜','寶':'宝','雞':'鶏','學':'学','國':'国','龍':'竜','園':'園','廣':'広','觀':'観','鳳':'鳳','後':'後','濱':'浜','櫃':'櫃','樂':'楽','濕':'湿','經':'経','島':'島'};
 const toJa=s=>String(s??'').replace(/./g,c=>JA_MAP[c]||c);
 const PN={c:s=>LANG==='en'?(NAMES?.c[s]||s):LANG==='ja'?toJa(s):s,t:s=>LANG==='en'?(NAMES?.t[s]||s):LANG==='ja'?toJa(s):s,s:s=>LANG==='en'?(NAMES?.s[s]||s):LANG==='ja'?toJa(s):s};
 const placeOf=t=>LANG==='en'?`${PN.t(t[2])}, ${PN.c(t[1])}`:PN.c(t[1])+PN.t(t[2]);
 function wxT(w){if(!w||!L.wx)return LANG==='ja'?toJa(w):w;let out='',s=w;while(s.length){const m=L.wx.find(([k])=>s.startsWith(k));if(m){out+=m[1];s=s.slice(m[0].length)}else{out+=s[0];s=s.slice(1)}}return out.replace(/\s+/g,' ').trim()}
 async function loadNames(){if(LANG==='en'&&!NAMES){try{NAMES=await (await fetch('names-en.json')).json()}catch(e){NAMES={c:{},t:{},s:{}}}}}
-async function setLang(l){LANG=l;L=I18N[l];localStorage.setItem('fun_lang',l);await loadNames();applyStatic();if(D){fillTowns();setTown(TI)}}
+async function setLang(l){LANG=l;L=LD(l);localStorage.setItem('fun_lang',l);await loadNames();applyStatic();if(D){fillTowns();setTown(TI)}}
 function applyStatic(){document.documentElement.lang=L.htmlLang;document.title=L.title;document.querySelector('meta[name=description]').content=L.desc;
  $('#brand').textContent=L.brand;$('#brandSmall').textContent=L.brandSmall;$('#geo').textContent=L.geo;$('#geo').title=L.geoTitle;
  $('#footer').innerHTML=esc(L.footer)+` <a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">cwa.gov.tw</a>`;
  if($('#loadingTxt'))$('#loadingTxt').textContent=L.loading;
  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));renderTerm()}
+// ---- 預覽模式：?preview=rime|coldwave|rainbow|morning|coldest|norainbow|loading|error，&hour=0~23 模擬看網頁的時間 ----
+const QS=new URLSearchParams(location.search),PV=QS.get('preview')||'',PVH=QS.has('hour')?Math.max(0,Math.min(23,+QS.get('hour')||0)):null;
+const nowH=()=>PVH??twParts(Date.now()/1000).h;
+const PV_LIST=[['coldest','平地最冷'],['morning','今晨最低'],['coldwave','寒流'],['rainbow','彩虹'],['rime','霧淞'],['norainbow','沒有彩虹'],['loading','載入中'],['error','讀不到資料']];
+function pvBar(){const q=(p,h)=>'?'+[p?'preview='+p:'',h!=null?'hour='+h:''].filter(Boolean).join('&');
+ return `<div class="warn pvbar"><b>預覽模式</b><span>畫面上的部分數值是模擬的，不是真實天氣。</span>${PV_LIST.map(([k,n])=>`<a href="${q(k,PVH)}" class="${PV===k?'on':''}">${n}</a>`).join('')}<span>｜</span>${[7,13,18,22].map(h=>`<a href="${q(PV,h)}" class="${PVH===h?'on':''}">${h} 時</a>`).join('')}<span>｜</span><a href="preview.html">全部預覽</a><a href="./">回到正常畫面</a></div>`}
+function applyPreview(d){if(!PV)return d;d=JSON.parse(JSON.stringify(d));const C=d.cold;
+ if(PV==='rime'&&C.mt?.length){C.mt[0][1]=-2.4;C.mt[0][2]=100;C.mt[0][3]=4.2}
+ if(PV==='coldwave'){C.tp=8.6;C.c10=Math.max(C.c10,156);C.c6=Math.max(C.c6,38)}
+ if(PV==='rainbow'){let w=d.wxd.indexOf('晴時多雲短暫陣雨');if(w<0){d.wxd.push('晴時多雲短暫陣雨');w=d.wxd.length-1}
+  let ti=d.towns.findIndex(t=>t[0]===localStorage.getItem('fun_town'));if(ti<0)ti=Math.max(0,d.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區'));const tt=d.towns[ti];
+  for(let k=0;k<16;k++){const t0=d.base*1000+k*108e5;if(t0+108e5<=Date.now())continue;const e=sun(tt[3],tt[4],t0+90*6e4).el;if(e>5&&e<35&&d.fc[ti][k]){d.fc[ti][k][2]=50;d.fc[ti][k][3]=w}}}
+ return d}
 // ---- 工具 ----
 let D=null,TI=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
@@ -113,16 +131,22 @@ function wxIcon(wx,v){if(v>=3)return 'wx-rainbow';wx=wx||'';if(/雷/.test(wx))re
 const W=i=>i==null?'':D.wxd[i]??'';
 function slotAt(ti,k){const r=D.fc[ti]?.[k];return r?{at:r[0],rh:r[1],pop:r[2],wx:W(r[3]),wind:r[4]}:null}
 function slotIndexFor(dayOffset,hour){const b=D.base*1000,target=new Date(today()+'T00:00:00+08:00').getTime()+dayOffset*864e5+hour*36e5;const k=Math.round((target-b)/108e5);return k>=0&&k<16?k:-1}
-function hotpot(ti){let k=slotIndexFor(0,18);if(k<0)k=slotIndexFor(1,18);const s=slotAt(ti,k);if(!s||s.at==null)return null;
- let v=s.at<=8?5:s.at<=11?4:s.at<=14?3:s.at<=17?2:s.at<=20?1.5:1;const wet=(s.pop??0)>=50||(s.rh??0)>=88;if(wet)v+=1;v=Math.min(5,Math.max(1,v));
- return {v,s,wet,ti:v>=5?4:v>=4?3:v>=3?2:v>=2?1:0}}
-function hotspring(ti){const t=D.towns[ti];if(!HOT_SPRINGS.includes(t[1]+t[2]))return null;let k=slotIndexFor(0,18);if(k<0)k=slotIndexFor(1,18);const s=slotAt(ti,k);if(!s||s.at==null)return null;
- let v=s.at<=10?5:s.at<=13?4:s.at<=16?3:s.at<=20?2:1;if((s.wind??0)>=6)v-=1;v=Math.min(5,Math.max(1,v));const open=(s.pop??100)<30;return {v,s,open,ti:v>=4?2:v>=3?1:0}}
+// 依看網頁的時間決定看今天或明天（參考家庭天氣看板：中午前看今天、之後看明天；晚上 9 點後的暖身看明晚）
+function viewPlan(){const h=nowH();return {h,ldDay:h<11?0:1,warmDay:h>=21?1:0,block:h>=5&&h<11?'morning':h>=11&&h<16?'midday':h>=16&&h<21?'evening':'night'}}
+const tier=v=>Math.max(0,Math.min(4,Math.round(v)-1));
+// 火鍋：以傍晚 18~21 時體感溫度為主，台灣人 20°C 左右就覺得微涼；濕冷（降雨機率≥50% 或濕度≥88%）加半顆
+function hotpot(ti,off){const s=slotAt(ti,slotIndexFor(off,18));if(!s||s.at==null)return null;
+ let v=s.at<=12?5:s.at<=15?4.5:s.at<=18?4:s.at<=21?3:s.at<=24?2:s.at<=27?1.5:1;const wet=(s.pop??0)>=50||(s.rh??0)>=88;if(wet)v+=.5;v=Math.min(5,Math.max(1,v));
+ return {v,s,wet,ti:tier(v)}}
+function hotspring(ti,off){const t=D.towns[ti];if(!HOT_SPRINGS.includes(t[1]+t[2]))return null;const s=slotAt(ti,slotIndexFor(off,18));if(!s||s.at==null)return null;
+ let v=s.at<=13?5:s.at<=16?4.5:s.at<=19?4:s.at<=22?3:s.at<=25?2:1;if((s.wind??0)>=6)v-=.5;v=Math.min(5,Math.max(1,v));const open=(s.pop??100)<30;return {v,s,open,ti:tier(v)}}
 const springTxt=hs=>L.springTxt[hs.ti]+(hs.open?L.springOpen:L.springIn);
-function laundry(ti){const ks=[slotIndexFor(1,9),slotIndexFor(1,12)].filter(k=>k>=0);const ss=ks.map(k=>slotAt(ti,k)).filter(Boolean);if(!ss.length)return null;
+function laundry(ti,off){const ks=[slotIndexFor(off,9),slotIndexFor(off,12)].filter(k=>k>=0);const ss=ks.map(k=>slotAt(ti,k)).filter(Boolean);if(!ss.length)return null;
  const pop=Math.max(...ss.map(s=>s.pop??0)),rh=ss.reduce((a,s)=>a+(s.rh??80),0)/ss.length,wind=ss.reduce((a,s)=>a+(s.wind??0),0)/ss.length,wxs=[...new Set(ss.map(s=>s.wx))];
  let v;if(pop>=50)v=1;else{v=5;if(pop>=30)v-=1;if(rh>85)v-=2;else if(rh>75)v-=1;const wx=wxs.join('');if(/陰/.test(wx)&&!/晴/.test(wx))v-=1;if(wind>=3)v+=.5;v=Math.min(5,Math.max(1,v))}
- return {v,pop,rh:Math.round(rh),wxs,ti:v>=4.5?4:v>=3.5?3:v>=2.5?2:v>=1.5?1:0}}
+ return {v,pop,rh:Math.round(rh),wxs,ti:tier(v)}}
+// 中午到傍晚：今天傍晚前會不會下雨（收衣服）
+function collectNote(ti){const end=new Date(today()+'T18:00:00+08:00').getTime();for(let k=0;k<16;k++){const t0=D.base*1000+k*108e5;if(t0+108e5<=Date.now())continue;if(t0>=end)break;const s=slotAt(ti,k);if(s&&(s.pop??0)>=50)return L.collectRain(fmtT(Math.max(t0,Date.now())/1000),s.pop)}return L.collectOk}
 function rainbowSlots(ti){const t=D.towns[ti],out=[];for(let k=0;k<16;k++){const s=slotAt(ti,k),t0=D.base*1000+k*108e5;let best=null;
   for(let m=30;m<180;m+=30){const p=sun(t[3],t[4],t0+m*6e4);if(p.el>0&&p.el<42&&(!best||Math.abs(p.el-20)<Math.abs(best.el-20)))best=p}
   if(!s||!best){out.push({k,t0,v:0,day:!!best,wx:s?.wx});continue}
@@ -159,17 +183,19 @@ function nearestStation(ti){const t=D.towns[ti];return t[6]!=null?{n:t[5],t:t[6]
 const shareBtn=k=>`<button class="share" data-share="${k}">${img('ic-share')}${L.share}</button>`;
 const repBtn=(kind,v,icon,label)=>`<button data-rep="${kind}" data-v="${v}">${img(icon)}<span>${esc(label)}</span></button>`;
 function render(){
- const C=D.cold,t=D.towns[TI],place=placeOf(t),h=twParts(Date.now()/1000).h,stale=Date.now()/1000-D.obs_t>90*60;
- const hp=hotpot(TI),hs=hotspring(TI),ld=laundry(TI),rb=rainbowSlots(TI);
- const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(s.v>=2&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
+ const C=D.cold,t=D.towns[TI],place=placeOf(t),h=nowH(),stale=!PV&&PVH==null&&Date.now()/1000-D.obs_t>90*60;
+ const plain=PV==='morning'||PV==='coldest',noRb=PV==='norainbow'||plain;
+ const VP=viewPlan(),hp=hotpot(TI,VP.warmDay),hs=hotspring(TI,VP.warmDay),ld=laundry(TI,VP.ldDay),rb=rainbowSlots(TI);
+ const NIGHT=L.nights[VP.warmDay],LDDAY=L.day[VP.ldDay],RB_MIN=3;
+ const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(!noRb&&s.v>=RB_MIN&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
  const seen=new Set(),top10=top.filter(x=>!seen.has(x.i)&&seen.add(x.i)).slice(0,10);
  const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
  const rime=mt.filter(m=>m.c===3).sort((a,b)=>a.t-b.t)[0];
  // 主角：霧淞 > 寒流 > 彩虹 > 平地最冷（06~09 時為今晨最低）
- let hero,heroCold=true,heroShare;const lowMode=h>=6&&h<9;
+ let hero,heroCold=true,heroShare;const lowMode=PV==='morning'||(PV!=='coldest'&&h>=6&&h<9);
  const H=(cls,im,tag,h1,big,p,foot)=>`<div class="card hero ${cls}" style="--img:url(img/hero-${im}.webp)"><div class="art"></div><div class="txt"><span class="tag">${tag}</span><h1>${h1}</h1><div class="big">${big}</div><p>${p}</p><p class="foot">${foot}</p></div>${shareBtn('hero')}</div>`;
- if(rime){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
- else if(C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
+ if(rime&&!plain){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
+ else if(!plain&&C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
  else if(top10[0]&&top10[0].v>=3.5){heroCold=false;const x=top10[0],tt=D.towns[x.i],p=L.rbP(fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az));hero=H('rb','rainbow',L.tagRb,esc(placeOf(tt)),'★'.repeat(Math.round(x.v)),esc(p),esc(L.rbFoot));heroShare={title:placeOf(tt),big:'★'.repeat(Math.round(x.v)),color:'#d9849c',bigSize:90,line:p,text:placeOf(tt)+' '+p}}
  else{const f=(lowMode?C.low:C.flat)?.[0];const h1=lowMode?L.lowH(PN.s(f?.[0])):L.flatH(PN.s(f?.[0]));const p=L.flatP(LANG==='en'?PN.t(f?.[2])+', '+PN.c(f?.[1]):PN.c(f?.[1])+PN.t(f?.[2]),PN.s(C.all?.[0]?.[0]),C.all?.[0]?.[3]?.toFixed(1));
   hero=H('',lowMode?'morning':'coldest',L.tagObs,esc(h1),f?.[3]?.toFixed(1)+'°C',esc(p),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:h1,big:f?.[3]?.toFixed(1)+'°C',line:p,text:h1+' '+f?.[3]?.toFixed(1)+'°C'}}
@@ -180,25 +206,28 @@ function render(){
   <div class="sub" style="margin-top:8px">${esc(tpLine)}　｜　${esc(L.near(PN.t(t[2]),PN.s(ns?.n||'—'),ns?ns.t.toFixed(1)+'°C':'—'))}</div>
   <div class="rep"><span>${L.askCold}</span>${repBtn('cold','凍','r-cold',L.rCold)}${repBtn('cold','涼','r-ok',L.rOk)}${repBtn('cold','暖','r-warm',L.rWarm)}</div></div>`;
  const mtCard=mt.length?`<div class="card"><h2>${img('ic-mountain','hi')}${L.mtH}</h2><div class="sub">${L.mtSub}</div><ol class="rank">${mt.map(m=>`<li><span>${esc(PN.s(m.n))}<span class="c">${esc(L.mtRow(Math.round(m.alt),m.rh??'—',m.c))}</span></span><b>${m.t!=null?m.t.toFixed(1)+'°C':'—'}</b></li>`).join('')}</ol><div class="sub" style="margin-top:6px"><a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">${L.mtLink}</a></div></div>`:'';
- const wkend=[5,6,0].includes(new Date().getDay()),useSpring=wkend&&hs;
- const warmCard=`<div class="card">${shareBtn('warm')}<h2>${img(useSpring?'ic-spring':'ic-hotpot','hi')}${useSpring?L.springH:L.hotpotH}</h2>${useSpring?`<div class="stars">${stars(hs.v)}</div><div class="line">${springTxt(hs)}</div><div class="meta">${esc(L.eveMeta(place,hs.s.at,hs.s.pop??'—'))}</div>`:hp?`<div class="stars">${stars(hp.v)}</div><div class="line">${L.hotpotTxt[hp.ti]}</div><div class="meta">${esc(L.eveMeta(place,hp.s.at,hp.s.pop??'—'))}${hp.wet?L.wetPlus:''}${hs?`<br>${L.localSpring} ${'★'.repeat(Math.round(hs.v))}：${springTxt(hs)}`:''}</div>`:`<div class="meta">${L.noFc}</div>`}
+ const tdow=(new Date(today()+'T12:00:00+08:00').getUTCDay()+VP.warmDay)%7,wkend=[5,6,0].includes(tdow),useSpring=wkend&&hs;
+ const warmCard=`<div class="card">${shareBtn('warm')}<h2>${img(useSpring?'ic-spring':'ic-hotpot','hi')}${useSpring?L.springH(NIGHT):L.hotpotH(NIGHT)}</h2>${useSpring?`<div class="stars">${stars(hs.v)}</div><div class="line">${springTxt(hs)}</div><div class="meta">${esc(L.eveMeta(place,NIGHT,hs.s.at,hs.s.pop??'—'))}</div>`:hp?`<div class="stars">${stars(hp.v)}</div><div class="line">${L.hotpotTxt[hp.ti]}</div><div class="meta">${esc(L.eveMeta(place,NIGHT,hp.s.at,hp.s.pop??'—'))}${hp.wet?L.wetPlus:''}${hs?`<br>${L.localSpring} ${'★'.repeat(Math.round(hs.v))}：${springTxt(hs)}`:''}</div>`:`<div class="meta">${L.noFc}</div>`}
   <div class="meta" style="margin-top:6px">${L.calcNote}</div><div class="rep">${useSpring?repBtn('hotspring','yes','r-spring',L.rSpring):repBtn('hotpot','yes','r-hotpot',L.rHotpot)}</div></div>`;
- const ldCard=`<div class="card">${shareBtn('ld')}<h2>${img('ic-laundry','hi')}${L.ldH}</h2>${ld?`<div class="stars">${stars(ld.v)}</div><div class="line">${L.ldTxt[ld.ti]}</div><div class="meta">${esc(L.ldMeta(place,ld.wxs.map(wxT).join(LANG==='en'?', ':'、'),ld.pop,ld.rh))}</div>`:`<div class="meta">${L.noFc}</div>`}
+ const ldCard=`<div class="card">${shareBtn('ld')}<h2>${img('ic-laundry','hi')}${L.ldH(LDDAY)}</h2>${ld?`<div class="stars">${stars(ld.v)}</div><div class="line">${L.ldTxt[ld.ti]}</div><div class="meta">${VP.block==='midday'?`<div class="meta" style="color:var(--ink);margin-bottom:4px">${esc(collectNote(TI))}</div>`:''}${esc(L.ldMeta(place,LDDAY,ld.wxs.map(wxT).join(LANG==='en'?', ':'、'),ld.pop,ld.rh))}</div>`:`<div class="meta">${L.noFc}</div>`}
   <div class="meta" style="margin-top:6px">${L.ldNote}</div><div class="rep"><span>${L.askDry}</span>${repBtn('laundry','乾','r-dry',L.rDry)}${repBtn('laundry','半乾','r-half',L.rHalf)}${repBtn('laundry','濕','r-wet',L.rWet)}</div></div>`;
- const bestMine=[...rb].filter(s=>s.t0+108e5>Date.now()).sort((a,b)=>b.v-a.v)[0];
- const tlHtml=(()=>{let html='',cur='';for(const s of rb){if(!s.day)continue;const p=twParts(s.t0/1000);if(p.d!==cur){cur=p.d;html+=`<div class="day">${dayName(p.d)}</div>`}
-   html+=`<div><div class="cell" style="background:rgba(229,155,176,${(.08+s.v/5*.5).toFixed(2)})" title="${esc(wxT(s.wx||''))}">${img(wxIcon(s.wx,s.v),'',wxT(s.wx||''))}</div>${L.hour(String(p.h).padStart(2,'0'))}</div>`}return html})();
- const compass=bestMine&&bestMine.v>=1?`<div class="compass"><svg width="54" height="54" viewBox="-27 -27 54 54"><circle r="25" fill="#fbeef2" stroke="#ecd3dc"/><text y="-15" text-anchor="middle" font-size="9" fill="#888">N</text><g transform="rotate(${bestMine.az})"><path d="M0,-20 L5,4 L0,0 L-5,4Z" fill="#d9849c"/></g></svg><span>${L.rbBest(fmtT(bestMine.t0/1000),fmtT(bestMine.t0/1000+10800),dirOf(bestMine.az),Math.max(0,Math.round(42-bestMine.el)))}</span></div>`:`<div class="meta">${L.rbNone}</div>`;
- const rbCard=`<div class="card">${shareBtn('rb')}<h2>${img('ic-rainbow','hi')}${L.rbH}</h2><div class="sub">${esc(L.rbSub(place))}</div><div class="tl">${tlHtml}</div>${compass}
-  <div class="meta" style="margin-top:6px">${L.rbNote}</div><div class="rep">${repBtn('rainbow','seen','r-rainbow',L.rSeen)}</div></div>`;
- const rbTop=`<div class="card"><h2>${img('ic-rainbow','hi')}${L.rbTopH}</h2><div class="sub">${L.rbTopSub}</div>${top10.length?`<ol class="rank">${top10.map((x,i)=>{const tt=D.towns[x.i];return `<li><span><span class="n">${i+1}</span><a href="#" data-goto="${x.i}">${esc(placeOf(tt))}</a><span class="c">${esc(L.rbTopRow(dayName(twParts(x.t0/1000).d),fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az)))}</span></span><b style="color:var(--pink)">${'★'.repeat(Math.round(x.v))}</b></li>`}).join('')}</ol>`:`<div class="empty">${img('empty-norainbow')}${L.rbTopNone}</div>`}</div>`;
+ // 彩虹：只在真的有機會（指數 ≥3）時才出現，不硬套到每個地方
+ const mine=rb.filter(x=>!noRb&&x.v>=RB_MIN&&x.t0+108e5>Date.now()),bestMine=[...mine].sort((a,b)=>b.v-a.v||a.t0-b.t0)[0];
+ const rbRow=x=>`<li><span>${esc(L.rbTopRow(dayName(twParts(x.t0/1000).d),fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az)))}</span><b style="color:var(--pink)">${'★'.repeat(Math.round(x.v))}</b></li>`;
+ const compass=bestMine?`<div class="compass"><svg width="54" height="54" viewBox="-27 -27 54 54"><circle r="25" fill="#fbeef2" stroke="#ecd3dc"/><text y="-15" text-anchor="middle" font-size="9" fill="#888">N</text><g transform="rotate(${bestMine.az})"><path d="M0,-20 L5,4 L0,0 L-5,4Z" fill="#d9849c"/></g></svg><span>${L.rbBest(fmtT(bestMine.t0/1000),fmtT(bestMine.t0/1000+10800),dirOf(bestMine.az),Math.max(0,Math.round(42-bestMine.el)))}</span></div>`:'';
+ const rbCard=bestMine?`<div class="card">${shareBtn('rb')}<h2>${img('ic-rainbow','hi')}${L.rbH}</h2><div class="sub">${esc(L.rbLocalSub(place))}</div>${compass}<ol class="rank">${mine.sort((a,b)=>a.t0-b.t0).slice(0,3).map(rbRow).join('')}</ol>
+  <div class="meta" style="margin-top:6px">${L.rbNote}</div><div class="rep">${repBtn('rainbow','seen','r-rainbow',L.rSeen)}</div></div>`:'';
+ const rbTop=top10.length?`<div class="card"><h2>${img('ic-rainbow','hi')}${L.rbTopH}</h2><div class="sub">${L.rbTopSub}</div><ol class="rank">${top10.map((x,i)=>{const tt=D.towns[x.i];return `<li><span><span class="n">${i+1}</span><a href="#" data-goto="${x.i}">${esc(placeOf(tt))}</a><span class="c">${esc(L.rbTopRow(dayName(twParts(x.t0/1000).d),fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az)))}</span></span><b style="color:var(--pink)">${'★'.repeat(Math.round(x.v))}</b></li>`}).join('')}</ol></div>`:'';
+ const rbStrip=top10.length?'':`<div class="card slim">${img('empty-norainbow','slimimg')}<div><b>${L.rbNoneAllH}</b><div class="meta">${L.rbNoneAll}</div></div><div class="rep" style="margin:0">${repBtn('rainbow','seen','r-rainbow',L.rSeen)}</div></div>`;
  const td=today(),evs=EVENTS.filter(e=>e[0]>=td).slice(0,6);
  const calCard=`<div class="card cal"><h2>${img('ic-cal','hi')}${L.calH}</h2><div class="sub">${L.calSub}</div><ul>${evs.map(e=>{const n=daysTo(e[0]);return `<li>${img(e[3])}<b>${md(e[0])}</b><span>${esc(L.ev[e[1]])}<span class="c">・${L.cat[e[2]]}・${n===0?L.calToday:L.calIn(n)}</span></span></li>`}).join('')}</ul></div>`;
- $('#main').innerHTML=(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
+ // 卡片順序依時段：早上先看今天曬衣；中午後先看今晚暖身；晚上 9 點後先看明天
+ const ORDER={morning:[ldCard,rbCard,warmCard],midday:[warmCard,ldCard,rbCard],evening:[warmCard,rbCard,ldCard],night:[ldCard,warmCard,rbCard]};
+ const main=ORDER[VP.block].filter(Boolean),sec=[rbTop,mtCard,calCard].filter(Boolean);
+ const rows=[];for(let i=0;i<sec.length;i+=2)rows.push(`<section class="grid g2e">${sec[i]}${sec[i+1]||'<div></div>'}</section>`);
+ $('#main').innerHTML=(PV||PVH!=null?pvBar():'')+(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
   `<section class="grid g2">${hero}${coldCard}</section>`+
-  `<section class="grid g3">${heroCold?rbCard+warmCard+ldCard:warmCard+ldCard+rbCard}</section>`+
-  `<section class="grid g2e">${rbTop}${mtCard||calCard}</section>`+
-  (mtCard?`<section class="grid g2e">${calCard}<div></div></section>`:'');
+  `<section class="grid ${main.length===3?'g3':'g2e'}">${main.join('')}</section>`+(rbStrip?`<section class="grid">${rbStrip}</section>`:'')+rows.join('');
  const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('#clist').innerHTML=rankList(C[b],b)};
  document.querySelectorAll('#ctabs button').forEach(x=>x.onclick=()=>setBoard(x.dataset.b));setBoard(lowMode?'low':'all');
  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>report(b.dataset.rep,b.dataset.v,b));
@@ -206,9 +235,9 @@ function render(){
  const a0=C.all?.[0],f0=C.flat?.[0];
  const S={hero:()=>heroShare,
   cold:()=>({title:L.coldNow,big:a0?.[3]?.toFixed(1)+'°C',line:PN.s(a0?.[0])+'・'+PN.c(a0?.[1]),text:L.shCold(PN.s(a0?.[0]),a0?.[3]?.toFixed(1),PN.s(f0?.[0]),f0?.[3]?.toFixed(1),fmtT(D.obs_t))}),
-  warm:()=>useSpring?{title:place+'・'+L.springH,big:'★'.repeat(Math.round(hs.v)),color:'#e8836b',bigSize:90,line:springTxt(hs),text:place+' '+L.springH+' '+'★'.repeat(Math.round(hs.v))+'：'+springTxt(hs)}:hp?{title:place+'・'+L.hotpotH,big:'★'.repeat(Math.round(hp.v)),color:'#e8836b',bigSize:90,line:L.hotpotTxt[hp.ti],text:L.shWarm(place,'★'.repeat(Math.round(hp.v)),L.hotpotTxt[hp.ti])}:null,
-  ld:()=>ld?{title:place+'・'+L.ldH,big:'★'.repeat(Math.round(ld.v)),color:'#e8836b',bigSize:90,line:L.ldTxt[ld.ti],text:L.shLd(place,'★'.repeat(Math.round(ld.v)),L.ldTxt[ld.ti])}:null,
-  rb:()=>bestMine&&bestMine.v>=1?{title:place+'・'+L.rbH,big:'★'.repeat(Math.max(1,Math.round(bestMine.v))),color:'#d9849c',bigSize:90,line:L.shRb(place,fmtT(bestMine.t0/1000),dirOf(bestMine.az)),text:L.shRb(place,fmtT(bestMine.t0/1000),dirOf(bestMine.az))}
+  warm:()=>useSpring?{title:place+'・'+L.springH(NIGHT),big:'★'.repeat(Math.round(hs.v)),color:'#e8836b',bigSize:90,line:springTxt(hs),text:place+' '+L.springH(NIGHT)+' '+'★'.repeat(Math.round(hs.v))+'：'+springTxt(hs)}:hp?{title:place+'・'+L.hotpotH(NIGHT),big:'★'.repeat(Math.round(hp.v)),color:'#e8836b',bigSize:90,line:L.hotpotTxt[hp.ti],text:L.shWarm(place,L.hotpotH(NIGHT),'★'.repeat(Math.round(hp.v)),L.hotpotTxt[hp.ti])}:null,
+  ld:()=>ld?{title:place+'・'+L.ldH(LDDAY),big:'★'.repeat(Math.round(ld.v)),color:'#e8836b',bigSize:90,line:L.ldTxt[ld.ti],text:L.shLd(place,L.ldH(LDDAY),'★'.repeat(Math.round(ld.v)),L.ldTxt[ld.ti])}:null,
+  rb:()=>bestMine?{title:place+'・'+L.rbH,big:'★'.repeat(Math.max(1,Math.round(bestMine.v))),color:'#d9849c',bigSize:90,line:L.shRb(place,fmtT(bestMine.t0/1000),dirOf(bestMine.az)),text:L.shRb(place,fmtT(bestMine.t0/1000),dirOf(bestMine.az))}
      :{title:L.rbH,big:top10[0]?'★'.repeat(Math.round(top10[0].v)):'—',color:'#d9849c',bigSize:90,line:L.shRbTop(top10[0]?placeOf(D.towns[top10[0].i]):'—'),text:L.shRbTop(top10[0]?placeOf(D.towns[top10[0].i]):'—')}};
  document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>{const c=S[b.dataset.share]();if(c)shareCard(c)});
 }
@@ -220,8 +249,8 @@ function fillTowns(){const ctys=[...new Set(D.towns.map(t=>t[1]))];$('#cty').inn
  $('#geo').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{let bi=0,bd=1e9;D.towns.forEach((t,i)=>{const d=(t[3]-p.coords.latitude)**2+(t[4]-p.coords.longitude)**2;if(d<bd){bd=d;bi=i}});setTown(bi)},()=>toast(L.geoFail));
  window._syncTowns=sync}
 function setTown(i){TI=i;localStorage.setItem('fun_town',D.towns[i][0]);$('#cty').value=D.towns[i][1];window._syncTowns();$('#twn').value=i;render()}
-async function load(){
- try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=await r.json()}
+async function load(){if(PV==='loading'){$('#main').insertAdjacentHTML('afterbegin',pvBar());return}if(PV==='error'){$('#main').innerHTML=pvBar()+`<div class="state">${img('empty-error')}${esc(L.loadFail('preview'))}</div>`;return}
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=applyPreview(await r.json())}
  catch(e){if(!D)$('#main').innerHTML=`<div class="state">${img('empty-error')}${esc(L.loadFail(e.message))}</div>`;return}
  fillTowns();const saved=localStorage.getItem('fun_town');let i=D.towns.findIndex(t=>t[0]===saved);if(i<0)i=D.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區');setTown(Math.max(0,i))}
 document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>預覽各種畫面｜天氣趣味看板</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#fbf7f0;--card:#fffdf9;--ink:#34495e;--mute:#7b8794;--line:#ece4d6;--pink:#d9849c}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg) url(img/bg.webp) repeat;background-size:512px;color:var(--ink);line-height:1.55}
+main{max-width:1000px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 10px}.sub{font-size:13px;color:var(--mute)}
+a.back{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+a.card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(52,73,94,.08)}
+.thumb{aspect-ratio:16/9;background:#f6f1e8 center/cover no-repeat;display:flex;align-items:center;justify-content:center}.thumb img{height:70%}
+.txt{padding:10px 14px 14px}.txt b{display:block;font-size:15px}.txt span{font-size:12px;color:var(--mute)}
+.hours{display:flex;flex-wrap:wrap;gap:8px}
+.hours a{text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}.hours a:hover{background:#f6f1e8}
+.hours a small{color:var(--mute);margin-left:4px}
+</style></head><body><main>
+<a class="back" href="./">← 回到看板</a>
+<h1>預覽各種畫面</h1>
+<div class="sub">有些畫面要等天氣符合條件才會出現。點下面任一張，就會用模擬數值打開看板；看板最上面也能直接切換其他預覽，或回到正常畫面。</div>
+
+<h2>今天的主角</h2>
+<div class="grid">
+ <a class="card" href="./?preview=coldest"><div class="thumb" style="background-image:url(img/hero-coldest.webp)"></div><div class="txt"><b>平地最冷</b><span>平常時候的預設畫面</span></div></a>
+ <a class="card" href="./?preview=morning"><div class="thumb" style="background-image:url(img/hero-morning.webp)"></div><div class="txt"><b>今晨最低溫</b><span>早上 6~9 點出現</span></div></a>
+ <a class="card" href="./?preview=coldwave"><div class="thumb" style="background-image:url(img/hero-coldwave.webp)"></div><div class="txt"><b>寒流</b><span>臺北站降到 10°C 以下</span></div></a>
+ <a class="card" href="./?preview=rainbow"><div class="thumb" style="background-image:url(img/hero-rainbow.webp)"></div><div class="txt"><b>彩虹機會</b><span>有地方彩虹指數 3.5 以上，也會出現彩虹卡</span></div></a>
+ <a class="card" href="./?preview=rime"><div class="thumb" style="background-image:url(img/hero-rime.webp)"></div><div class="txt"><b>霧淞</b><span>高山低於 0°C、濕度 95% 以上、有風</span></div></a>
+</div>
+
+<h2>其他狀態</h2>
+<div class="grid">
+ <a class="card" href="./?preview=norainbow"><div class="thumb"><img src="img/empty-norainbow.webp" alt=""></div><div class="txt"><b>全台沒有彩虹機會</b><span>只留一條細條和回報鈕</span></div></a>
+ <a class="card" href="./?preview=loading"><div class="thumb"><img src="img/empty-loading.webp" alt=""></div><div class="txt"><b>資料載入中</b><span>打開網頁、資料還沒回來時</span></div></a>
+ <a class="card" href="./?preview=error"><div class="thumb"><img src="img/empty-error.webp" alt=""></div><div class="txt"><b>讀不到資料</b><span>資料庫或網路出問題時</span></div></a>
+</div>
+
+<h2>不同時間打開網頁</h2>
+<div class="sub" style="margin-bottom:10px">卡片順序、曬衣看今天或明天、火鍋看今晚或明晚，會跟著時間變。</div>
+<div class="hours">
+ <a href="./?hour=7">早上 7 點<small>先看今天曬衣</small></a>
+ <a href="./?hour=13">中午 1 點<small>今晚火鍋、收衣提醒</small></a>
+ <a href="./?hour=18">傍晚 6 點<small>今晚火鍋</small></a>
+ <a href="./?hour=22">晚上 10 點<small>明天曬衣、明晚火鍋</small></a>
+</div>
+</main></body></html>
