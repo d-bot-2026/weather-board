@@ -17,6 +17,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px
 .logo{font-size:20px;font-weight:800;letter-spacing:.5px}.logo small{font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:#fff}
 .term{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:#fff}
 .loc{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:14px;flex-wrap:wrap}.loc img{width:26px;height:26px}
+.pvlink{font-size:13px;color:var(--mute);text-decoration:none;border:1px dashed var(--line);border-radius:999px;padding:4px 10px;background:#fff}.pvlink:hover{color:var(--ink)}
+.pvbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvbar a{font-size:12px;text-decoration:none;color:var(--ink);background:#fff;border:1px solid #f0dca0;border-radius:999px;padding:2px 10px}.pvbar a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}.lang button{border:none;border-radius:0;padding:5px 10px;font-size:13px;color:var(--mute)}.lang button.on{background:var(--ink);color:#fff}
 select,button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;color:var(--ink)}
 button{cursor:pointer}button:hover{background:var(--soft)}
@@ -61,7 +63,7 @@ footer a,.card a{color:var(--cold)}
 </style></head><body>
 <header><div class="logo"><span id="brand">天氣趣味看板</span><small id="brandSmall">試驗版・名稱未定</small></div><div class="term" id="term"></div>
 <div class="loc"><img src="img/ic-pin.webp" alt=""><select id="cty"></select><select id="twn"></select><button id="geo">定位</button>
-<div class="lang" id="lang"><button data-l="zh">中</button><button data-l="en">EN</button><button data-l="ja">日</button></div></div></header>
+<a class="pvlink" href="preview.html">預覽</a><div class="lang" id="lang"><button data-l="zh">中</button><button data-l="en">EN</button><button data-l="ja">日</button></div></div></header>
 <main id="main"><div class="state"><img src="img/empty-loading.webp" alt=""><span id="loadingTxt">資料載入中…</span></div></main>
 <footer id="footer"></footer>
 <div class="toast" id="toast"></div>
@@ -96,6 +98,9 @@ function applyStatic(){document.documentElement.lang=L.htmlLang;document.title=L
 // ---- 預覽模式：?preview=rime|coldwave|rainbow|morning|coldest|norainbow|loading|error，&hour=0~23 模擬看網頁的時間 ----
 const QS=new URLSearchParams(location.search),PV=QS.get('preview')||'',PVH=QS.has('hour')?Math.max(0,Math.min(23,+QS.get('hour')||0)):null;
 const nowH=()=>PVH??twParts(Date.now()/1000).h;
+const PV_LIST=[['coldest','平地最冷'],['morning','今晨最低'],['coldwave','寒流'],['rainbow','彩虹'],['rime','霧淞'],['norainbow','沒有彩虹'],['loading','載入中'],['error','讀不到資料']];
+function pvBar(){const q=(p,h)=>'?'+[p?'preview='+p:'',h!=null?'hour='+h:''].filter(Boolean).join('&');
+ return `<div class="warn pvbar"><b>預覽模式</b><span>畫面上的部分數值是模擬的，不是真實天氣。</span>${PV_LIST.map(([k,n])=>`<a href="${q(k,PVH)}" class="${PV===k?'on':''}">${n}</a>`).join('')}<span>｜</span>${[7,13,18,22].map(h=>`<a href="${q(PV,h)}" class="${PVH===h?'on':''}">${h} 時</a>`).join('')}<span>｜</span><a href="preview.html">全部預覽</a><a href="./">回到正常畫面</a></div>`}
 function applyPreview(d){if(!PV)return d;d=JSON.parse(JSON.stringify(d));const C=d.cold;
  if(PV==='rime'&&C.mt?.length){C.mt[0][1]=-2.4;C.mt[0][2]=100;C.mt[0][3]=4.2}
  if(PV==='coldwave'){C.tp=8.6;C.c10=Math.max(C.c10,156);C.c6=Math.max(C.c6,38)}
@@ -220,7 +225,7 @@ function render(){
  const ORDER={morning:[ldCard,rbCard,warmCard],midday:[warmCard,ldCard,rbCard],evening:[warmCard,rbCard,ldCard],night:[ldCard,warmCard,rbCard]};
  const main=ORDER[VP.block].filter(Boolean),sec=[rbTop,mtCard,calCard].filter(Boolean);
  const rows=[];for(let i=0;i<sec.length;i+=2)rows.push(`<section class="grid g2e">${sec[i]}${sec[i+1]||'<div></div>'}</section>`);
- $('#main').innerHTML=(PV||PVH!=null?`<div class="warn">預覽模式（${esc([PV,PVH!=null?PVH+' 時':''].filter(Boolean).join('，'))}）：畫面上的部分數值是模擬的，不是真實天氣。</div>`:'')+(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
+ $('#main').innerHTML=(PV||PVH!=null?pvBar():'')+(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
   `<section class="grid g2">${hero}${coldCard}</section>`+
   `<section class="grid ${main.length===3?'g3':'g2e'}">${main.join('')}</section>`+(rbStrip?`<section class="grid">${rbStrip}</section>`:'')+rows.join('');
  const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('#clist').innerHTML=rankList(C[b],b)};
@@ -244,7 +249,7 @@ function fillTowns(){const ctys=[...new Set(D.towns.map(t=>t[1]))];$('#cty').inn
  $('#geo').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{let bi=0,bd=1e9;D.towns.forEach((t,i)=>{const d=(t[3]-p.coords.latitude)**2+(t[4]-p.coords.longitude)**2;if(d<bd){bd=d;bi=i}});setTown(bi)},()=>toast(L.geoFail));
  window._syncTowns=sync}
 function setTown(i){TI=i;localStorage.setItem('fun_town',D.towns[i][0]);$('#cty').value=D.towns[i][1];window._syncTowns();$('#twn').value=i;render()}
-async function load(){if(PV==='loading')return;if(PV==='error'){$('#main').innerHTML=`<div class="state">${img('empty-error')}${esc(L.loadFail('preview'))}</div>`;return}
+async function load(){if(PV==='loading'){$('#main').insertAdjacentHTML('afterbegin',pvBar());return}if(PV==='error'){$('#main').innerHTML=pvBar()+`<div class="state">${img('empty-error')}${esc(L.loadFail('preview'))}</div>`;return}
  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=applyPreview(await r.json())}
  catch(e){if(!D)$('#main').innerHTML=`<div class="state">${img('empty-error')}${esc(L.loadFail(e.message))}</div>`;return}
  fillTowns();const saved=localStorage.getItem('fun_town');let i=D.towns.findIndex(t=>t[0]===saved);if(i<0)i=D.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區');setTown(Math.max(0,i))}
