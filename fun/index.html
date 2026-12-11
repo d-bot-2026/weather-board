@@ -93,6 +93,16 @@ function applyStatic(){document.documentElement.lang=L.htmlLang;document.title=L
  $('#footer').innerHTML=esc(L.footer)+` <a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">cwa.gov.tw</a>`;
  if($('#loadingTxt'))$('#loadingTxt').textContent=L.loading;
  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));renderTerm()}
+// ---- 預覽模式：?preview=rime|coldwave|rainbow|morning|coldest|norainbow|loading|error，&hour=0~23 模擬看網頁的時間 ----
+const QS=new URLSearchParams(location.search),PV=QS.get('preview')||'',PVH=QS.has('hour')?Math.max(0,Math.min(23,+QS.get('hour')||0)):null;
+const nowH=()=>PVH??twParts(Date.now()/1000).h;
+function applyPreview(d){if(!PV)return d;d=JSON.parse(JSON.stringify(d));const C=d.cold;
+ if(PV==='rime'&&C.mt?.length){C.mt[0][1]=-2.4;C.mt[0][2]=100;C.mt[0][3]=4.2}
+ if(PV==='coldwave'){C.tp=8.6;C.c10=Math.max(C.c10,156);C.c6=Math.max(C.c6,38)}
+ if(PV==='rainbow'){let w=d.wxd.indexOf('晴時多雲短暫陣雨');if(w<0){d.wxd.push('晴時多雲短暫陣雨');w=d.wxd.length-1}
+  let ti=d.towns.findIndex(t=>t[0]===localStorage.getItem('fun_town'));if(ti<0)ti=Math.max(0,d.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區'));const tt=d.towns[ti];
+  for(let k=0;k<16;k++){const t0=d.base*1000+k*108e5;if(t0+108e5<=Date.now())continue;const e=sun(tt[3],tt[4],t0+90*6e4).el;if(e>5&&e<35&&d.fc[ti][k]){d.fc[ti][k][2]=50;d.fc[ti][k][3]=w}}}
+ return d}
 // ---- 工具 ----
 let D=null,TI=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
@@ -117,7 +127,7 @@ const W=i=>i==null?'':D.wxd[i]??'';
 function slotAt(ti,k){const r=D.fc[ti]?.[k];return r?{at:r[0],rh:r[1],pop:r[2],wx:W(r[3]),wind:r[4]}:null}
 function slotIndexFor(dayOffset,hour){const b=D.base*1000,target=new Date(today()+'T00:00:00+08:00').getTime()+dayOffset*864e5+hour*36e5;const k=Math.round((target-b)/108e5);return k>=0&&k<16?k:-1}
 // 依看網頁的時間決定看今天或明天（參考家庭天氣看板：中午前看今天、之後看明天；晚上 9 點後的暖身看明晚）
-function viewPlan(){const h=twParts(Date.now()/1000).h;return {h,ldDay:h<11?0:1,warmDay:h>=21?1:0,block:h>=5&&h<11?'morning':h>=11&&h<16?'midday':h>=16&&h<21?'evening':'night'}}
+function viewPlan(){const h=nowH();return {h,ldDay:h<11?0:1,warmDay:h>=21?1:0,block:h>=5&&h<11?'morning':h>=11&&h<16?'midday':h>=16&&h<21?'evening':'night'}}
 const tier=v=>Math.max(0,Math.min(4,Math.round(v)-1));
 // 火鍋：以傍晚 18~21 時體感溫度為主，台灣人 20°C 左右就覺得微涼；濕冷（降雨機率≥50% 或濕度≥88%）加半顆
 function hotpot(ti,off){const s=slotAt(ti,slotIndexFor(off,18));if(!s||s.at==null)return null;
@@ -168,18 +178,19 @@ function nearestStation(ti){const t=D.towns[ti];return t[6]!=null?{n:t[5],t:t[6]
 const shareBtn=k=>`<button class="share" data-share="${k}">${img('ic-share')}${L.share}</button>`;
 const repBtn=(kind,v,icon,label)=>`<button data-rep="${kind}" data-v="${v}">${img(icon)}<span>${esc(label)}</span></button>`;
 function render(){
- const C=D.cold,t=D.towns[TI],place=placeOf(t),h=twParts(Date.now()/1000).h,stale=Date.now()/1000-D.obs_t>90*60;
+ const C=D.cold,t=D.towns[TI],place=placeOf(t),h=nowH(),stale=!PV&&PVH==null&&Date.now()/1000-D.obs_t>90*60;
+ const plain=PV==='morning'||PV==='coldest',noRb=PV==='norainbow'||plain;
  const VP=viewPlan(),hp=hotpot(TI,VP.warmDay),hs=hotspring(TI,VP.warmDay),ld=laundry(TI,VP.ldDay),rb=rainbowSlots(TI);
  const NIGHT=L.nights[VP.warmDay],LDDAY=L.day[VP.ldDay],RB_MIN=3;
- const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(s.v>=RB_MIN&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
+ const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(!noRb&&s.v>=RB_MIN&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
  const seen=new Set(),top10=top.filter(x=>!seen.has(x.i)&&seen.add(x.i)).slice(0,10);
  const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
  const rime=mt.filter(m=>m.c===3).sort((a,b)=>a.t-b.t)[0];
  // 主角：霧淞 > 寒流 > 彩虹 > 平地最冷（06~09 時為今晨最低）
- let hero,heroCold=true,heroShare;const lowMode=h>=6&&h<9;
+ let hero,heroCold=true,heroShare;const lowMode=PV==='morning'||(PV!=='coldest'&&h>=6&&h<9);
  const H=(cls,im,tag,h1,big,p,foot)=>`<div class="card hero ${cls}" style="--img:url(img/hero-${im}.webp)"><div class="art"></div><div class="txt"><span class="tag">${tag}</span><h1>${h1}</h1><div class="big">${big}</div><p>${p}</p><p class="foot">${foot}</p></div>${shareBtn('hero')}</div>`;
- if(rime){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
- else if(C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
+ if(rime&&!plain){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
+ else if(!plain&&C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
  else if(top10[0]&&top10[0].v>=3.5){heroCold=false;const x=top10[0],tt=D.towns[x.i],p=L.rbP(fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az));hero=H('rb','rainbow',L.tagRb,esc(placeOf(tt)),'★'.repeat(Math.round(x.v)),esc(p),esc(L.rbFoot));heroShare={title:placeOf(tt),big:'★'.repeat(Math.round(x.v)),color:'#d9849c',bigSize:90,line:p,text:placeOf(tt)+' '+p}}
  else{const f=(lowMode?C.low:C.flat)?.[0];const h1=lowMode?L.lowH(PN.s(f?.[0])):L.flatH(PN.s(f?.[0]));const p=L.flatP(LANG==='en'?PN.t(f?.[2])+', '+PN.c(f?.[1]):PN.c(f?.[1])+PN.t(f?.[2]),PN.s(C.all?.[0]?.[0]),C.all?.[0]?.[3]?.toFixed(1));
   hero=H('',lowMode?'morning':'coldest',L.tagObs,esc(h1),f?.[3]?.toFixed(1)+'°C',esc(p),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:h1,big:f?.[3]?.toFixed(1)+'°C',line:p,text:h1+' '+f?.[3]?.toFixed(1)+'°C'}}
@@ -196,7 +207,7 @@ function render(){
  const ldCard=`<div class="card">${shareBtn('ld')}<h2>${img('ic-laundry','hi')}${L.ldH(LDDAY)}</h2>${ld?`<div class="stars">${stars(ld.v)}</div><div class="line">${L.ldTxt[ld.ti]}</div><div class="meta">${VP.block==='midday'?`<div class="meta" style="color:var(--ink);margin-bottom:4px">${esc(collectNote(TI))}</div>`:''}${esc(L.ldMeta(place,LDDAY,ld.wxs.map(wxT).join(LANG==='en'?', ':'、'),ld.pop,ld.rh))}</div>`:`<div class="meta">${L.noFc}</div>`}
   <div class="meta" style="margin-top:6px">${L.ldNote}</div><div class="rep"><span>${L.askDry}</span>${repBtn('laundry','乾','r-dry',L.rDry)}${repBtn('laundry','半乾','r-half',L.rHalf)}${repBtn('laundry','濕','r-wet',L.rWet)}</div></div>`;
  // 彩虹：只在真的有機會（指數 ≥3）時才出現，不硬套到每個地方
- const mine=rb.filter(x=>x.v>=RB_MIN&&x.t0+108e5>Date.now()),bestMine=[...mine].sort((a,b)=>b.v-a.v||a.t0-b.t0)[0];
+ const mine=rb.filter(x=>!noRb&&x.v>=RB_MIN&&x.t0+108e5>Date.now()),bestMine=[...mine].sort((a,b)=>b.v-a.v||a.t0-b.t0)[0];
  const rbRow=x=>`<li><span>${esc(L.rbTopRow(dayName(twParts(x.t0/1000).d),fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az)))}</span><b style="color:var(--pink)">${'★'.repeat(Math.round(x.v))}</b></li>`;
  const compass=bestMine?`<div class="compass"><svg width="54" height="54" viewBox="-27 -27 54 54"><circle r="25" fill="#fbeef2" stroke="#ecd3dc"/><text y="-15" text-anchor="middle" font-size="9" fill="#888">N</text><g transform="rotate(${bestMine.az})"><path d="M0,-20 L5,4 L0,0 L-5,4Z" fill="#d9849c"/></g></svg><span>${L.rbBest(fmtT(bestMine.t0/1000),fmtT(bestMine.t0/1000+10800),dirOf(bestMine.az),Math.max(0,Math.round(42-bestMine.el)))}</span></div>`:'';
  const rbCard=bestMine?`<div class="card">${shareBtn('rb')}<h2>${img('ic-rainbow','hi')}${L.rbH}</h2><div class="sub">${esc(L.rbLocalSub(place))}</div>${compass}<ol class="rank">${mine.sort((a,b)=>a.t0-b.t0).slice(0,3).map(rbRow).join('')}</ol>
@@ -209,7 +220,7 @@ function render(){
  const ORDER={morning:[ldCard,rbCard,warmCard],midday:[warmCard,ldCard,rbCard],evening:[warmCard,rbCard,ldCard],night:[ldCard,warmCard,rbCard]};
  const main=ORDER[VP.block].filter(Boolean),sec=[rbTop,mtCard,calCard].filter(Boolean);
  const rows=[];for(let i=0;i<sec.length;i+=2)rows.push(`<section class="grid g2e">${sec[i]}${sec[i+1]||'<div></div>'}</section>`);
- $('#main').innerHTML=(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
+ $('#main').innerHTML=(PV||PVH!=null?`<div class="warn">預覽模式（${esc([PV,PVH!=null?PVH+' 時':''].filter(Boolean).join('，'))}）：畫面上的部分數值是模擬的，不是真實天氣。</div>`:'')+(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
   `<section class="grid g2">${hero}${coldCard}</section>`+
   `<section class="grid ${main.length===3?'g3':'g2e'}">${main.join('')}</section>`+(rbStrip?`<section class="grid">${rbStrip}</section>`:'')+rows.join('');
  const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('#clist').innerHTML=rankList(C[b],b)};
@@ -233,8 +244,8 @@ function fillTowns(){const ctys=[...new Set(D.towns.map(t=>t[1]))];$('#cty').inn
  $('#geo').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{let bi=0,bd=1e9;D.towns.forEach((t,i)=>{const d=(t[3]-p.coords.latitude)**2+(t[4]-p.coords.longitude)**2;if(d<bd){bd=d;bi=i}});setTown(bi)},()=>toast(L.geoFail));
  window._syncTowns=sync}
 function setTown(i){TI=i;localStorage.setItem('fun_town',D.towns[i][0]);$('#cty').value=D.towns[i][1];window._syncTowns();$('#twn').value=i;render()}
-async function load(){
- try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=await r.json()}
+async function load(){if(PV==='loading')return;if(PV==='error'){$('#main').innerHTML=`<div class="state">${img('empty-error')}${esc(L.loadFail('preview'))}</div>`;return}
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(SB_URL+'/rest/v1/rpc/public_fun',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);D=applyPreview(await r.json())}
  catch(e){if(!D)$('#main').innerHTML=`<div class="state">${img('empty-error')}${esc(L.loadFail(e.message))}</div>`;return}
  fillTowns();const saved=localStorage.getItem('fun_town');let i=D.towns.findIndex(t=>t[0]===saved);if(i<0)i=D.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區');setTown(Math.max(0,i))}
 document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
