@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>天天貼天氣（試用版）</title>
-<meta name="description" content="每天看看天氣，挑一張貼紙貼進收集冊。資料來源：中央氣象署。">
+<title>天天貼天氣（預覽版）</title>
+<meta name="description" content="每天一則有趣的台灣天氣，看完挑一張貼紙貼進收集冊。資料來源：中央氣象署。">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ff7ab8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,37 +14,33 @@
 <body>
 <svg id="defs" width="0" height="0" aria-hidden="true"></svg>
 <header>
-  <h1>天天貼天氣<small>試用版，名稱未定</small></h1>
-  <button id="toneBtn" type="button" aria-expanded="false" aria-controls="tonePanel">換色調</button>
+  <h1>天天貼天氣</h1>
+  <button id="setBtn" type="button" aria-expanded="false" aria-controls="setPanel">設定</button>
 </header>
-<section id="tonePanel" hidden aria-label="色調">
+<section id="setPanel" hidden aria-label="地點與色調">
+  <h2>你在哪裡</h2>
+  <div class="loc">
+    <select id="cty" aria-label="縣市"></select>
+    <select id="twn" aria-label="鄉鎮市區"></select>
+    <button id="geo" type="button">定位</button>
+  </div>
+  <h2>色調</h2>
   <div id="tones"></div>
-  <p>「自動」會跟著天氣和時間變色；選其他的就固定那個顏色。</p>
+  <p>「自動」會跟著當天的故事和時間變色；選其他的就固定那個顏色。</p>
 </section>
 <main>
-  <section id="view-today">
-    <div class="loc">
-      <select id="cty" aria-label="縣市"></select>
-      <select id="twn" aria-label="鄉鎮市區"></select>
-      <button id="geo" type="button">定位</button>
-    </div>
-    <div id="today"><p class="state">資料載入中…</p></div>
-  </section>
-  <section id="view-album" hidden></section>
-  <section id="view-book" hidden></section>
+  <section id="view-today"><p class="state">資料載入中…</p></section>
+  <section id="view-album" class="paper" hidden></section>
+  <section id="view-book" class="paper" hidden></section>
 </main>
 <nav aria-label="頁面">
   <button type="button" data-view="today" aria-current="page">今天</button>
   <button type="button" data-view="album">收集冊</button>
   <button type="button" data-view="book">圖鑑</button>
 </nav>
-<div id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
-  <div class="sheet-head"><h2 id="sheetTitle">今天可以貼的天氣</h2><button id="sheetClose" type="button">關閉</button></div>
-  <p>拖到上面的圓圈，或直接點一下</p>
-  <div id="choices"></div>
-</div>
 <div id="toast" role="status"></div>
 <script src="stickers.js"></script>
+<script src="story.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
