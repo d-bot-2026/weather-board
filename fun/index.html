@@ -98,12 +98,12 @@ function applyStatic(){document.documentElement.lang=L.htmlLang;document.title=L
 // ---- 預覽模式：?preview=rime|coldwave|rainbow|morning|coldest|norainbow|loading|error，&hour=0~23 模擬看網頁的時間 ----
 const QS=new URLSearchParams(location.search),PV=QS.get('preview')||'',PVH=QS.has('hour')?Math.max(0,Math.min(23,+QS.get('hour')||0)):null;
 const nowH=()=>PVH??twParts(Date.now()/1000).h;
-const PV_LIST=[['coldest','平地最冷'],['morning','今晨最低'],['coldwave','寒流'],['rainbow','彩虹'],['rime','霧淞'],['norainbow','沒有彩虹'],['loading','載入中'],['error','讀不到資料']];
+const PV_LIST=[['coldest','平常日'],['coldwave','寒流降溫'],['rainbow','彩虹'],['rime','霧淞'],['norainbow','沒有彩虹'],['loading','載入中'],['error','讀不到資料']];
 function pvBar(){const q=(p,h)=>'?'+[p?'preview='+p:'',h!=null?'hour='+h:''].filter(Boolean).join('&');
  return `<div class="warn pvbar"><b>預覽模式</b><span>畫面上的部分數值是模擬的，不是真實天氣。</span>${PV_LIST.map(([k,n])=>`<a href="${q(k,PVH)}" class="${PV===k?'on':''}">${n}</a>`).join('')}<span>｜</span>${[7,13,18,22].map(h=>`<a href="${q(PV,h)}" class="${PVH===h?'on':''}">${h} 時</a>`).join('')}<span>｜</span><a href="preview.html">全部預覽</a><a href="./">回到正常畫面</a></div>`}
 function applyPreview(d){if(!PV)return d;d=JSON.parse(JSON.stringify(d));const C=d.cold;
  if(PV==='rime'&&C.mt?.length){C.mt[0][1]=-2.4;C.mt[0][2]=100;C.mt[0][3]=4.2}
- if(PV==='coldwave'){C.tp=8.6;C.c10=Math.max(C.c10,156);C.c6=Math.max(C.c6,38)}
+ if(PV==='coldwave'){C.tp=8.6;C.c10=Math.max(C.c10,156);C.c6=Math.max(C.c6,38);C.drop={n:443,avg:-4.8,n3:432,reg:{N:-6.1,C:-4.6,S:-3.8,E:-4.3}};if(C.lc){C.lc['10']=Math.max(C.lc['10'],152);C.lc['0']=Math.max(C.lc['0'],12)}}
  if(PV==='rainbow'){let w=d.wxd.indexOf('晴時多雲短暫陣雨');if(w<0){d.wxd.push('晴時多雲短暫陣雨');w=d.wxd.length-1}
   let ti=d.towns.findIndex(t=>t[0]===localStorage.getItem('fun_town'));if(ti<0)ti=Math.max(0,d.towns.findIndex(t=>t[1]==='臺北市'&&t[2]==='中正區'));const tt=d.towns[ti];
   for(let k=0;k<16;k++){const t0=d.base*1000+k*108e5;if(t0+108e5<=Date.now())continue;const e=sun(tt[3],tt[4],t0+90*6e4).el;if(e>5&&e<35&&d.fc[ti][k]){d.fc[ti][k][2]=50;d.fc[ti][k][3]=w}}}
@@ -199,23 +199,30 @@ function render(){
  const NIGHT=L.nights[VP.warmDay],LDDAY=L.day[VP.ldDay],RB_MIN=3;
  const top=[];D.towns.forEach((x,i)=>{for(const s of rainbowSlots(i))if(!noRb&&s.v>=RB_MIN&&s.t0+108e5>Date.now())top.push({i,...s})});top.sort((a,b)=>b.v-a.v||a.t0-b.t0);
  const seen=new Set(),top10=top.filter(x=>!seen.has(x.i)&&seen.add(x.i)).slice(0,10);
- const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
+ const mt=(C.mt||[]).map(m=>({n:m[0],t:m[1],rh:m[2],w:m[3],alt:m[4],lo:m[5],c:(m[1]!=null&&m[1]<=0)+(m[2]!=null&&m[2]>=95)+(m[3]!=null&&m[3]>=1)}));
  const rime=mt.filter(m=>m.c===3).sort((a,b)=>a.t-b.t)[0];
- // 主角：霧淞 > 寒流 > 彩虹 > 平地最冷（06~09 時為今晨最低）
- let hero,heroCold=true,heroShare;const lowMode=PV==='morning'||(PV!=='coldest'&&h>=6&&h<9);
+ // 主角：霧淞 > 寒流降溫 > 彩虹 > 今天有多冷（站數）；最冷第一名退到第二層
+ let hero,heroCold=true,heroShare;
+ const DR=C.drop,surge=DR&&DR.n>=50&&(DR.avg<=-2||DR.n3>=100),LC=C.lc,thr=LC?(LC['10']>=20?10:LC['15']>=20?15:null):null;
  const H=(cls,im,tag,h1,big,p,foot)=>`<div class="card hero ${cls}" style="--img:url(img/hero-${im}.webp)"><div class="art"></div><div class="txt"><span class="tag">${tag}</span><h1>${h1}</h1><div class="big">${big}</div><p>${p}</p><p class="foot">${foot}</p></div>${shareBtn('hero')}</div>`;
- if(rime&&!plain){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
+ if(rime&&!plain&&!surge){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
+ else if(!plain&&surge){const regs=['N','C','S','E'].filter(k=>DR.reg?.[k]!=null).map(k=>L.dropReg[k]+' '+L.dropBig(DR.reg[k])).join('、'),big=L.dropBig(DR.avg),p=L.dropP(regs,DR.n3);
+  hero=H('cw','coldwave',L.tagObs,esc(L.dropH),big,esc(p),esc(L.dropFoot(fmtT(D.obs_t))));heroShare={title:L.dropH,big,line:p,text:L.dropH+' '+p}}
  else if(!plain&&C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
  else if(top10[0]&&top10[0].v>=3.5){heroCold=false;const x=top10[0],tt=D.towns[x.i],p=L.rbP(fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az));hero=H('rb','rainbow',L.tagRb,esc(placeOf(tt)),'★'.repeat(Math.round(x.v)),esc(p),esc(L.rbFoot));heroShare={title:placeOf(tt),big:'★'.repeat(Math.round(x.v)),color:'#d9849c',bigSize:90,line:p,text:placeOf(tt)+' '+p}}
- else{const f=(lowMode?C.low:C.flat)?.[0];const h1=lowMode?L.lowH(PN.s(f?.[0])):L.flatH(PN.s(f?.[0]));const p=L.flatP(LANG==='en'?PN.t(f?.[2])+', '+PN.c(f?.[1]):PN.c(f?.[1])+PN.t(f?.[2]),PN.s(C.all?.[0]?.[0]),C.all?.[0]?.[3]?.toFixed(1));
+ else if(thr){const f=C.low?.[0],big=L.howUnit(LC[thr]),p=L.howP(thr,LC['0']),mine=t[7]!=null?L.howMine(PN.s(t[5]),t[7].toFixed(1)):'';
+  const p2=f?L.howLow(PN.s(f[0]),LANG==='en'?PN.t(f[2]):PN.c(f[1])+PN.t(f[2]),f[3].toFixed(1),fmtT(f[4])):'';
+  hero=H('',h>=5&&h<11?'morning':'coldest',L.tagObs,esc(L.howH),big,esc(p)+'</p><p>'+esc(p2)+(mine?'</p><p>'+esc(mine):''),esc(L.howFoot(fmtT(D.obs_t))));heroShare={title:L.howH,big,line:p,text:L.howH+'：'+big+' '+p+(p2?'。'+p2:'')}}
+ else{const lowMode=false;const f=C.flat?.[0];const h1=L.flatH(PN.s(f?.[0]));const p=L.flatP(LANG==='en'?PN.t(f?.[2])+', '+PN.c(f?.[1]):PN.c(f?.[1])+PN.t(f?.[2]),PN.s(C.all?.[0]?.[0]),C.all?.[0]?.[3]?.toFixed(1));
   hero=H('',lowMode?'morning':'coldest',L.tagObs,esc(h1),f?.[3]?.toFixed(1)+'°C',esc(p),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:h1,big:f?.[3]?.toFixed(1)+'°C',line:p,text:h1+' '+f?.[3]?.toFixed(1)+'°C'}}
- const ns=nearestStation(TI);
+ const ns=nearestStation(TI),mc=(C.county||[]).find(r=>r[0]===t[1]),myCounty=mc?L.mineCounty(PN.c(mc[0]),PN.s(mc[1]),PN.t(mc[2]),mc[3].toFixed(1)):'';
  const tpLine=C.tp==null?L.tpNa:C.tp<=10?L.tpYes(C.tp.toFixed(1)):L.tpNo(C.tp.toFixed(1),(C.tp-10).toFixed(1));
- const coldCard=`<div class="card">${shareBtn('cold')}<h2>${img('ic-cold','hi')}${lowMode?L.coldLow:L.coldNow}</h2><div class="sub">${esc(L.coldSub(fmtT(D.obs_t),C.n))}</div>
-  <div class="tabs" id="ctabs">${['all','flat','low','county'].map(b=>`<button data-b="${b}">${L.tabs[b]}</button>`).join('')}</div><div id="clist"></div>
+ const coldCard=`<div class="card">${shareBtn('cold')}<h2>${img('ic-cold','hi')}${L.coldTop3}</h2><div class="sub">${esc(L.coldSub(fmtT(D.obs_t),C.n))}</div>
+  <div class="tabs" id="ctabs">${['flat','all','low'].map(b=>`<button data-b="${b}">${L.tabs[b]}</button>`).join('')}</div><div id="clist"></div>${myCounty?`<div class="meta" style="margin-top:6px;color:var(--ink)">${esc(myCounty)}</div>`:''}
   <div class="sub" style="margin-top:8px">${esc(tpLine)}　｜　${esc(L.near(PN.t(t[2]),PN.s(ns?.n||'—'),ns?ns.t.toFixed(1)+'°C':'—'))}</div>
   <div class="rep"><span>${L.askCold}</span>${repBtn('cold','凍','r-cold',L.rCold)}${repBtn('cold','涼','r-ok',L.rOk)}${repBtn('cold','暖','r-warm',L.rWarm)}</div></div>`;
- const mtCard=mt.length?`<div class="card"><h2>${img('ic-mountain','hi')}${L.mtH}</h2><div class="sub">${L.mtSub}</div><ol class="rank">${mt.map(m=>`<li><span>${esc(PN.s(m.n))}<span class="c">${esc(L.mtRow(Math.round(m.alt),m.rh??'—',m.c))}</span></span><b>${m.t!=null?m.t.toFixed(1)+'°C':'—'}</b></li>`).join('')}</ol><div class="sub" style="margin-top:6px"><a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">${L.mtLink}</a></div></div>`:'';
+ const mt0=C.mt0||[];
+ const mtCard=mt.length?`<div class="card"><h2>${img('ic-mountain','hi')}${L.mtH}</h2><div class="meta" style="font-size:14px;color:var(--ink);margin:6px 0 2px">${esc(mt0.length?L.mtIce(mt0.length,mt0.slice(0,3).map(m=>PN.s(m[0])+' '+m[1].toFixed(1)+'°C').join('、')+(mt0.length>3?L.etc:'')):L.mtNoIce)}</div><div class="sub">${L.mtSub}</div><ol class="rank">${mt.map(m=>`<li><span>${esc(PN.s(m.n))}<span class="c">${esc(L.mtRow(Math.round(m.alt),m.rh??'—',m.c)+(m.lo!=null&&L.mtLow?'・'+L.mtLow(m.lo.toFixed(1)):''))}</span></span><b>${m.t!=null?m.t.toFixed(1)+'°C':'—'}</b></li>`).join('')}</ol><div class="sub" style="margin-top:6px"><a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">${L.mtLink}</a></div></div>`:'';
  const tdow=(new Date(today()+'T12:00:00+08:00').getUTCDay()+VP.warmDay)%7,wkend=[5,6,0].includes(tdow),useSpring=wkend&&hs;
  const warmCard=`<div class="card">${shareBtn('warm')}<h2>${img(useSpring?'ic-spring':'ic-hotpot','hi')}${useSpring?L.springH(NIGHT):L.hotpotH(NIGHT)}</h2>${useSpring?`<div class="stars">${stars(hs.v)}</div><div class="line">${springTxt(hs)}</div><div class="meta">${esc(L.eveMeta(place,NIGHT,hs.s.at,hs.s.pop??'—'))}</div>`:hp?`<div class="stars">${stars(hp.v)}</div><div class="line">${L.hotpotTxt[hp.ti]}</div><div class="meta">${esc(L.eveMeta(place,NIGHT,hp.s.at,hp.s.pop??'—'))}${hp.wet?L.wetPlus:''}${hs?`<br>${L.localSpring} ${'★'.repeat(Math.round(hs.v))}：${springTxt(hs)}`:''}</div>`:`<div class="meta">${L.noFc}</div>`}
   <div class="meta" style="margin-top:6px">${L.calcNote}</div><div class="rep">${useSpring?repBtn('hotspring','yes','r-spring',L.rSpring):repBtn('hotpot','yes','r-hotpot',L.rHotpot)}</div></div>`;
@@ -238,8 +245,8 @@ function render(){
  $('#main').innerHTML=(PV||PVH!=null?pvBar():'')+(stale?`<div class="warn">${esc(L.stale(fmtT(D.obs_t)))}</div>`:'')+
   `<section class="grid g2">${hero}${coldCard}</section>`+
   `<section class="grid ${main.length===3?'g3':'g2e'}">${main.join('')}</section>`+(rbStrip?`<section class="grid">${rbStrip}</section>`:'')+rows.join('');
- const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('#clist').innerHTML=rankList(C[b],b)};
- document.querySelectorAll('#ctabs button').forEach(x=>x.onclick=()=>setBoard(x.dataset.b));setBoard(lowMode?'low':'all');
+ const setBoard=b=>{document.querySelectorAll('#ctabs button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));const rows=(C[b]||[]).slice(0,3),rg=L.regular?.[rows[0]?.[0]];$('#clist').innerHTML=rankList(rows,b)+(rg?`<div class="meta" style="margin-top:4px">${esc(PN.s(rows[0][0]))}：${esc(rg)}</div>`:'')};
+ document.querySelectorAll('#ctabs button').forEach(x=>x.onclick=()=>setBoard(x.dataset.b));setBoard('flat');
  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>report(b.dataset.rep,b.dataset.v,b));
  document.querySelectorAll('[data-goto]').forEach(a=>a.onclick=ev=>{ev.preventDefault();setTown(+a.dataset.goto)});
  const a0=C.all?.[0],f0=C.flat?.[0];
