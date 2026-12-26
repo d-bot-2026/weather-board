@@ -128,7 +128,8 @@ const VIEWS = {
   },
   cooler(p) { return change(p, p.to >= 26 ? '涼快多了' : '突然變涼', 'cold', '你今天多穿一件了嗎？', [['onion', '有加外套'], ['pot', '想吃鍋'], ['tee', '沒感覺']]); },
   warmer(p) { return change(p, p.to >= 30 ? '突然變熱' : '突然回暖', 'sun', '你今天少穿一件了嗎？', [['tee', '一件就夠'], ['onion', '外套還在'], ['sun', '去曬太陽']]); },
-  surge(p) { return { tone: 'cold', title: [`${p.when}全台`, '一起變冷'], art: bigArt('heat', deg(p.v), '比前一天更冷'), text: `平地測站的最低溫，平均比前一天低了 ${Math.abs(p.v).toFixed(1)} 度。`, ask: '你打算怎麼取暖？', picks: [['heat', '暖暖包'], ['pot', '吃鍋'], ['onion', '多穿幾件']] }; },
+  // 變化量寫「降」，不用負號，免得被看成零下氣溫；實際最低溫寫在說明裡
+  surge(p) { const real = ['466920', '467490', '467441'].filter((k) => p.city?.[k]).map((k) => `${CITY[k][0]} ${deg(p.city[k][0])}`).join('、'); return { tone: 'cold', title: [`${p.when}全台`, '一起變冷'], art: bigArt('heat', `降 ${Math.abs(p.v).toFixed(1)}°`, '平地最低溫和前一天比'), text: `這是平均降幅，不是氣溫。${real ? `${p.when}實際最低溫：${real}。` : ''}`, ask: '你打算怎麼取暖？', picks: [['heat', '暖暖包'], ['pot', '吃鍋'], ['onion', '多穿幾件']] }; },
   ice(p) { return { tone: 'cold', title: [`高山${p.when}`, '結冰了'], art: bigArt('mt', deg(p.t), `${p.n} 個測站低於 0°C`), text: `最冷的是${p.name}。`, ask: '看到這個，你想？', picks: [['mt', '想上山'], ['pot', '想吃鍋'], ['heat', '光看就冷']] }; },
   hot(p) { const [, cty, twn, v] = p.place; return { tone: 'sun', title: [`${shortTown(twn)}${p.when}`, `熱到 ${Math.floor(v)} 度`], art: bigArt('sun', deg(v), `${p.when}平地最熱`, true), text: `${tai(cty)}${tai(twn)}的最高溫。`, ask: '你怎麼消暑？', picks: [['ice', '吃剉冰'], ['tea', '喝珍奶'], ['sun', '直接曬']] }; },
   plain(p) { return { tone: 'pink', title: [`${p.when}全台都`, '普普通通'], art: bigArt('plain', '', '氣溫跟前一天差不多'), text: '各地溫差不大，冷熱也沒什麼變。' + (p.when === '今天' ? '這種日子，也有限定貼紙。' : ''), ask: '平淡的一天，貼哪張？', picks: [['plain', '普通日限定'], ['tea', '喝杯珍奶'], ['tee', '洗個衣服']] }; },
