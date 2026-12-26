@@ -25,9 +25,10 @@ const br=await chromium.launch(),out=mkdtempSync(join(tmpdir(),'spot-check-'));l
 for(const[name,config]of cfgs)for(const t of TIMES){
   const shot=await Promise.all(servers.map(async s=>{
     const p=await br.newPage({viewport:{width:390,height:844}});await p.clock.setFixedTime(new Date(t));
+    // 網路字型載入時間不一，會讓同樣的畫面拍出來不同，所以改用本機字型
+    await p.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
     await p.route('**/rest/v1/rpc/**',r=>r.fulfill({json:r.request().url().endsWith('spot_page')?{ok:true,version:1,draft:false,config}:weather(t)}));
-    await p.goto(`http://localhost:${s.address().port}/?u=checkcheck`,{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);
-    if(!await p.locator('#list .day').count())throw new Error('天氣區塊沒有畫出來：'+name);
+    await p.goto(`http://localhost:${s.address().port}/?u=checkcheck`,{waitUntil:'load'});await p.waitForSelector('#list .day');await p.waitForTimeout(200);
     const b=await p.locator('#list').screenshot();await p.close();return b}));
   const ok=shot[0].equals(shot[1]);console.log(ok?'相同':'不同',name,t);
   if(!ok){bad++;shot.forEach((b,i)=>writeFileSync(join(out,`${bad}-${i?'new':'old'}.png`),b))}
