@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- brand:start 由 tools/brand.mjs 產生，不要手改 -->
+<title>我家氣象台</title>
+<meta property="og:title" content="我家氣象台（試作版）">
+<meta name="apple-mobile-web-app-title" content="我家氣象台">
+<meta name="description" content="選台灣 1 到 3 個你在意的地點，打開就看到那裡的氣溫、要不要帶傘和氣象署特報。">
+<meta property="og:description" content="選台灣 1 到 3 個你在意的地點，打開就看到那裡的氣溫、要不要帶傘和氣象署特報。">
+<meta property="og:image" content="https://d-bot-2026.github.io/weather-board/spot/og.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ddf0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e2542" media="(prefers-color-scheme: dark)">
+<!-- brand:end -->
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- 不放 manifest：它的 start_url 會蓋掉網址裡的地點，加到桌面後就找不到自己的頁面 -->
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Rubik:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="brand.js"></script>
+<script>BRAND.use(BRAND.pick())</script>
+</head>
+<body>
+<header>
+  <span id="logo"></span>
+  <div><h1 id="name"></h1><p id="status"></p></div>
+  <button id="big" type="button" aria-pressed="false">大字</button>
+</header>
+
+<!-- 介紹與需求表 -->
+<div id="intro" hidden>
+  <p id="back" hidden><a id="backLink" href="#">看我的天氣頁</a></p>
+  <p class="lead" id="tagline"></p>
+  <p>跟我說你在意的地點，還有你都為了什麼事看天氣。我幫你做一頁只放這些的天氣網頁，用手機打開就看得到。免費，不用下載，也不用註冊。</p>
+
+  <h2>大概長這樣</h2>
+  <div id="sample" aria-label="範例"></div>
+
+  <section id="tint">
+    <h2 id="tintT">選你喜歡的顏色</h2>
+    <div id="looks" role="group" aria-labelledby="tintT"></div>
+  </section>
+
+  <h2>裡面有什麼，多久更新</h2>
+  <dl class="facts">
+    <dt>現在氣溫</dt><dd>最近的氣象署測站實測，約每 10 分鐘讀一次</dd>
+    <dt>約 3 天預報</dt><dd>氣溫、體感、降雨機率，每小時讀一次</dd>
+    <dt>特報與颱風警報</dt><dd>氣象署原文，每 5 分鐘讀一次</dd>
+    <dt>帶傘和穿衣提醒</dt><dd>白天講今天，晚上 7 點後改講明天，遇到假日就把連假一起講</dd>
+  </dl>
+  <p class="fine">還沒有：一週預報、雨量、海外地點、其他語言、主動通知。需要的話寫在下面，我會先記下來。</p>
+
+  <h2>跟我說你的需求</h2>
+  <form id="ask" novalidate>
+    <h3>1. 台灣的哪些地點？</h3>
+    <p class="hint">選 1 到 3 個，選到鄉鎮市區就好，不用寫地址。</p>
+    <div class="rows"></div>
+    <button type="button" class="line wide add">再加一個地點</button>
+    <label class="f">海外的地點（可不填）<input type="text" id="abroad" maxlength="80" autocomplete="off" placeholder="例如：大阪"></label>
+
+    <h3 id="q2">2. 你都為了什麼事看天氣？</h3>
+    <p class="hint">可以多選。</p>
+    <div class="chips" data-m="when" role="group" aria-labelledby="q2"></div>
+    <label class="f">說一個最近的例子（可不填）<textarea id="why" rows="3" maxlength="400" placeholder="例如：每天早上 6 點要決定騎車還是坐捷運，最怕下班才下雨"></textarea></label>
+
+    <h3 id="q3">3. 最在意什麼？</h3>
+    <div class="chips" data-m="care" role="group" aria-labelledby="q3"></div>
+
+    <h3>4. 上面的內容，有什麼想改的？</h3>
+    <label class="f"><span class="hide">想改的地方</span><textarea id="change" rows="3" maxlength="400" placeholder="想加什麼、拿掉什麼、換語言、字大一點都可以（可不填）"></textarea></label>
+
+    <h3>5. 怎麼稱呼你？</h3>
+    <label class="f"><span class="hide">稱呼</span><input type="text" id="who" maxlength="20" autocomplete="off" placeholder="讓我認得出你，例如：大學同學小美"></label>
+
+    <p class="err" role="alert"></p>
+    <button type="submit" class="main wide">送出需求</button>
+    <p class="fine">內容只有我看得到，用來做你的網頁。改版時也會看之前寫的內容，並整理成不含稱呼的統計，決定以後加什麼功能。不用留電話或地址。想刪掉就跟我說。</p>
+  </form>
+</div>
+
+<!-- 送出之後 -->
+<div id="done" hidden>
+  <p class="lead" id="doneTitle"></p>
+  <p id="doneText"></p>
+  <div id="doneManual" hidden><textarea id="doneMsg" rows="8" readonly aria-label="你的需求"></textarea><div class="acts"><a class="main lineBtn" id="doneLine" href="#">用 LINE 傳</a><button type="button" class="line" id="doneCopy">複製文字</button></div></div>
+  <div id="doneNow"><h2></h2><p></p><button type="button" class="main wide" id="goNow">看我的天氣</button></div>
+</div>
+
+<!-- 只改地點（基本版才有） -->
+<form id="places" hidden novalidate>
+  <h2>更改地點</h2>
+  <div class="rows"></div>
+  <button type="button" class="line wide add">再加一個地點</button>
+  <p class="err" role="alert"></p>
+  <button type="submit" class="main wide">完成</button>
+  <button type="button" class="line wide" id="cancel">取消</button>
+</form>
+
+<!-- 天氣頁 -->
+<div id="board" hidden>
+  <p id="note" hidden></p>
+  <main id="list"></main>
+  <p id="ver" class="fine" hidden></p>
+  <div class="bar"><button id="reload" type="button" class="line">重新整理</button><button id="edit" type="button" class="line">更改地點</button></div>
+  <section id="home">
+    <h2>放到手機桌面</h2>
+    <p>以後點圖示就能看，不用再找網址。</p>
+    <div class="seg"><button id="ios" type="button">iPhone</button><button id="and" type="button">Android</button></div>
+    <ol id="steps"></ol>
+  </section>
+  <form id="fb" novalidate>
+    <h2>建議</h2>
+    <p>哪裡不準、看不懂，或還想看什麼，寫在這裡就會送到我這邊。</p>
+    <div class="chips" id="fbChips"></div>
+    <label class="f"><span class="hide">你的建議</span><textarea id="msg" rows="3" maxlength="500" placeholder="例如：想看到海邊的風有多大"></textarea></label>
+    <label class="chk" id="otherRow"><input type="checkbox" id="other"> 這一頁不是做給我的，是別人轉給我看的</label>
+    <p class="err" role="alert"></p>
+    <button type="submit" class="main wide">送出建議</button>
+    <div id="fbManual" hidden><p>現在送不出去。改用 LINE 傳，或複製後傳給我。</p><div class="acts"><a class="main lineBtn" id="fbLine" href="#">用 LINE 傳</a><button type="button" class="line" id="fbCopy">複製文字</button></div></div>
+    <p class="fine">會一起送出這一頁的代號和地點，讓我知道是誰的網頁要改。改之前我會先看過。</p>
+  </form>
+  <section>
+    <h2>朋友也想要一頁？</h2>
+    <button id="share" type="button" class="line wide">把介紹頁傳給他</button>
+  </section>
+</div>
+
+<footer id="foot" hidden></footer>
+<div id="toast" role="status"></div>
+<noscript>這個網頁需要開啟 JavaScript 才能讀取天氣。</noscript>
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
