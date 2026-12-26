@@ -20,7 +20,9 @@ const BOOT=(()=>{const n=(new URLSearchParams(location.hash.slice(1)).get('n')||
 const path=l=>'?p='+l.map(x=>x.g).join(',')+(l.some(x=>x.n)?'#n='+l.map(x=>encodeURIComponent(x.n.replace(/,/g,'，'))).join(','):'');
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let places=[],cfg={},ref='',data={},open={},loadedAt=0;
-function useplaces(l){places=l;const u=path(l);history.replaceState(null,'',u);store.set('last',u)}
+function useplaces(l){places=l;const u=path(l);history.replaceState(null,'',u);keepLook();store.set('last',u)}
+// iPhone 主畫面的網頁讀不到 Safari 存的選擇，所以選過的顏色也寫進網址
+function keepLook(){const u=new URL(location.href);if(BRAND.on===BRAND.look)u.searchParams.delete('look');else u.searchParams.set('look',BRAND.on);if(u.href!==location.href)history.replaceState(null,'',u)}
 
 /* ---------- 圖示 ---------- */
 const cl=(y,f='#fff')=>`<path d="M17 ${y}a9 9 0 0 1 1-18 13 13 0 0 1 25 3 8 8 0 0 1 0 15z" fill="${f}"/>`;
@@ -185,8 +187,9 @@ function picker(form){
       return{l}}};
 }
 const VIEWS=['intro','done','places','board'];
-function view(v){for(const x of VIEWS)$(x).hidden=x!==v;$('foot').hidden=false;scrollTo(0,0)}
-function show(){view('board');$('edit').hidden=!!ref;$('otherRow').hidden=!ref;$('note').hidden=!cfg.note;$('note').textContent=cfg.note||'';load()}
+// 選顏色的區塊只有一份，跟著目前的畫面移動
+function view(v){for(const x of VIEWS)$(x).hidden=x!==v;if(v==='board')$('home').before($('tint'));else if(v==='intro')$('sample').after($('tint'));$('foot').hidden=false;scrollTo(0,0)}
+function show(){view('board');keepLook();$('edit').hidden=!!ref;$('otherRow').hidden=!ref;$('note').hidden=!cfg.note;$('note').textContent=cfg.note||'';load()}
 
 const askPick=picker($('ask')),editPick=picker($('places'));
 $('edit').onclick=()=>{editPick.set(places);view('places')};
@@ -258,7 +261,10 @@ const setBig=v=>{document.documentElement.classList.toggle('big',v);$('big').set
 $('big').onclick=()=>setBig(!document.documentElement.classList.contains('big'));setBig(!!store.get('big'));
 // 從背景回來超過 10 分鐘就重讀
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('board').hidden&&Date.now()-loadedAt>6e5)load()});
-$('logo').innerHTML=BRAND.svg(BRAND.on);$('name').textContent=document.title=BRAND.name;$('tagline').textContent=BRAND.tagline;
+$('looks').innerHTML=Object.entries(BRAND.looks).map(([k,l])=>`<button type="button" data-k="${k}">${BRAND.svg(l)}<span>${esc(l.label)}</span></button>`).join('');
+const setLook=k=>{BRAND.use(k);$('logo').innerHTML=BRAND.svg(BRAND.looks[k]);for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.k===k)};
+$('looks').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){setLook(k);store.set('look',k);keepLook()}};setLook(BRAND.on);
+$('name').textContent=document.title=BRAND.name;$('tagline').textContent=BRAND.tagline;
 $('status').innerHTML=`${esc(BRAND.en)}<br>${esc(BRAND.status)}，內容還會改`;
 $('foot').innerHTML=`<h2>關於這個${BRAND.status}</h2>
 <p>這是個人做的${BRAND.status}（prototype），免費、非營利，和中央氣象署或任何政府單位沒有關係，也沒有得到它們的推薦。</p>

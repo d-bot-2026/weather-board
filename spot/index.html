@@ -11,8 +11,8 @@
 <meta property="og:description" content="選台灣 1 到 3 個你在意的地點，打開就看到那裡的氣溫、要不要帶傘和氣象署特報。">
 <meta property="og:image" content="https://d-bot-2026.github.io/weather-board/spot/og.png">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#d5f1ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d2b2e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ddf0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e2542" media="(prefers-color-scheme: dark)">
 <!-- brand:end -->
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Rubik:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="brand.js"></script>
-<script>BRAND.on=BRAND.use(new URLSearchParams(location.search).get('look'))</script>
+<script>BRAND.use(BRAND.pick())</script>
 </head>
 <body>
 <header>
@@ -41,6 +41,11 @@
 
   <h2>大概長這樣</h2>
   <div id="sample" aria-label="範例"></div>
+
+  <section id="tint">
+    <h2 id="tintT">選你喜歡的顏色</h2>
+    <div id="looks" role="group" aria-labelledby="tintT"></div>
+  </section>
 
   <h2>裡面有什麼，多久更新</h2>
   <dl class="facts">
