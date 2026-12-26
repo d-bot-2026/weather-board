@@ -4,8 +4,6 @@
 'use strict';
 const SB_URL = 'https://irjlmimefhijhogznxyq.supabase.co';
 const SB_KEY = 'sb_publishable_b_NSM-IbOEo3A6Omg9C00w_fzW9j_pg';
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // 圖鑑順序。off：還沒有資料能判斷，先不開放
 const STICKERS = {
@@ -16,16 +14,6 @@ const STICKERS = {
   dawn: ['元旦日出', '1 月 1 日'], bud: ['立春發芽', '立春當天'], hong: ['紅包', '過年期間'], typ: ['颱風', '還沒開放', 'off'],
 };
 
-// 色調：[名稱, 封面, 封面上的字, 紙, 格線, 字, 按鈕, 膠帶]。要加節日色調，多加一行並在 autoTone 決定何時用
-const TONES = {
-  pink: ['粉紅', '#ff7ab8', '#5a0f38', '#fffaff', '#eee4ff', '#4b2a75', '#c9176b', '#ffe45c'],
-  sun: ['晴天', '#ffc93c', '#5a3200', '#fffdf4', '#ffefc2', '#5a3200', '#c2410c', '#a9e8ff'],
-  rain: ['雨天', '#7fb4e6', '#10294d', '#f8fbff', '#dfeafa', '#1d3a66', '#1f5fae', '#d9d2ff'],
-  cold: ['寒流', '#bfeaf2', '#0d3d52', '#ffffff', '#d9f1f6', '#124a60', '#0b6f8c', '#ffd0dc'],
-  night: ['夜晚', '#2c2a6e', '#ffffff', '#3b3985', '#4b499b', '#ffffff', '#c9176b', '#ffd95a'],
-  fest: ['過年', '#d42a28', '#ffffff', '#fff8ee', '#fde3d2', '#7a1414', '#b3122b', '#ffd95a'],
-};
-const TONE_VARS = ['--cover', '--on', '--paper', '--grid', '--ink', '--btn', '--tape'];
 // 每年人工維護：節氣取自中央氣象署曆象資料，過年為除夕到初五。
 // 日期: [標題第一行, 第二行, 說明, 主圖, 問題, 三張貼紙, 限定貼紙名稱（沒有就不預告）]
 const DAYS = {
@@ -60,13 +48,9 @@ const twParts = (ms) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZ
 const today = () => twParts(Date.now()).d;
 const nowH = () => twParts(Date.now()).h;
 const fmtT = (e) => new Date(e * 1000).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false });
-const num1 = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
-const deg = (v) => num1(v) + '°';
 const tai = (s) => String(s ?? '').replace(/臺/g, '台');
 const shortTown = (t) => (t.length > 2 ? tai(t).replace(/[區鄉鎮市]$/, '') : tai(t));
 const stationName = (n) => (/站$/.test(n) ? n : n + '站');
-const art = (k, label) => `<svg viewBox="-80 -80 160 160" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><use href="#s-${k}"/></svg>`;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), Math.max(2600, m.length * 110)); }
 
 // ---- 預報與指數（曬衣、火鍋、彩虹的公式和原版相同，兩版要一起改）----
 function slotAt(k) { const r = D.fc[TI]?.[k]; return r ? { at: r[0], rh: r[1], pop: r[2], wx: r[3] == null ? '' : D.wxd[r[3]] ?? '', wind: r[4] } : null; }
@@ -123,23 +107,6 @@ function summary() {
 }
 
 // ---- 故事畫面 ----
-const ISLAND = 'M337 20Q345 25 354 31Q363 37 358 44Q353 50 352 60Q352 70 349 77Q346 84 341 99Q335 114 331 132Q327 150 323 168Q318 186 310 202Q302 218 295 228Q289 238 286 250Q283 262 281 274Q279 286 274 284Q269 282 269 274Q268 266 264 257Q259 248 251 243Q242 238 239 232Q235 226 228 211Q222 196 222 187Q222 178 225 166Q228 154 229 144Q230 134 239 123Q247 112 252 102Q257 92 264 79Q272 66 279 57Q286 48 290 41Q294 34 302 31Q311 28 316 26Q321 24 325 19Q330 14 337 20z';
-const pt = (lon, lat) => [290 + (lon - 121) * 73.3, 150 - (lat - 23.6) * 80];
-const text = (x, y, size, t, cls = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" class="${cls}">${esc(t)}</text>`;
-const number = (x, y, size, t, hot) => `<g class="num">${text(x, y, size, t, 'halo')}${text(x, y, size, t, hot ? 'hot' : 'cool')}</g>`;
-const sticker = (k, x, y, w, r = 0) => `<svg x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" viewBox="-80 -80 160 160"><use href="#s-${k}" transform="rotate(${r})"/></svg>`;
-const strip = (y, t) => { const w = Math.min(370, t.length * 23 + 50); return `<g transform="rotate(-2 195 ${y})"><rect x="${195 - w / 2}" y="${y - 27}" width="${w}" height="54" rx="6" class="strip"/>${text(195, y + 8, 23, t, 'on-strip')}</g>`; };
-// 兩座城市放在台灣圖上比；北邊的標在上面
-function mapArt(a, b) {
-  const two = [a, b].sort((x, y) => CITY[y.id][2] - CITY[x.id][2]);
-  return `<path d="${ISLAND}" class="isl-sh" transform="translate(4 7)"/><path d="${ISLAND}" class="isl-b"/><path d="${ISLAND}" fill="url(#g-ty)"/>` + two.map((c, i) => {
-    const y = i ? 226 : 84, [px, py] = pt(CITY[c.id][1], CITY[c.id][2]);
-    return `<path d="M172 ${y - 18}L${px} ${py}" class="lead"/><circle cx="${px}" cy="${py}" r="8" class="dot ${c.hot ? 'hot' : 'cool'}"/>${number(98, y, 54, deg(c.v), c.hot)}${text(98, y + 30, 20, CITY[c.id][0])}`;
-  }).join('');
-}
-// 左右對比：早上和下午，或前一天和這一天
-const splitArt = (l, r, tape) => text(98, 34, 20, l.name, 'dark') + text(292, 34, 20, r.name, 'dark') + sticker(l.k, 98, 104, 124, -8) + sticker(r.k, 292, 104, 124, 7) + number(98, 218, 54, deg(l.v), l.hot) + number(292, 218, 54, deg(r.v), r.hot) + strip(268, tape);
-const bigArt = (k, n, tape, hot) => (n ? sticker(k, 195, 86, 164, -5) + number(195, 214, 58, n, hot) : sticker(k, 195, 112, 236, -5)) + (tape ? strip(264, tape) : '');
 
 const COLD_PICKS = [['heat', '冷到發抖'], ['onion', '要穿外套'], ['tea', '還好嘛']];
 const WEAR_PICKS = [['onion', '洋蔥式'], ['tee', '一件就夠'], ['heat', '包緊緊']];
@@ -161,7 +128,8 @@ const VIEWS = {
   },
   cooler(p) { return change(p, p.to >= 26 ? '涼快多了' : '突然變涼', 'cold', '你今天多穿一件了嗎？', [['onion', '有加外套'], ['pot', '想吃鍋'], ['tee', '沒感覺']]); },
   warmer(p) { return change(p, p.to >= 30 ? '突然變熱' : '突然回暖', 'sun', '你今天少穿一件了嗎？', [['tee', '一件就夠'], ['onion', '外套還在'], ['sun', '去曬太陽']]); },
-  surge(p) { return { tone: 'cold', title: [`${p.when}全台`, '一起變冷'], art: bigArt('heat', deg(p.v), '比前一天更冷'), text: `平地測站的最低溫，平均比前一天低了 ${Math.abs(p.v).toFixed(1)} 度。`, ask: '你打算怎麼取暖？', picks: [['heat', '暖暖包'], ['pot', '吃鍋'], ['onion', '多穿幾件']] }; },
+  // 變化量寫「降」，不用負號，免得被看成零下氣溫；實際最低溫寫在說明裡
+  surge(p) { const real = ['466920', '467490', '467441'].filter((k) => p.city?.[k]).map((k) => `${CITY[k][0]} ${deg(p.city[k][0])}`).join('、'); return { tone: 'cold', title: [`${p.when}全台`, '一起變冷'], art: bigArt('heat', `降 ${Math.abs(p.v).toFixed(1)}°`, '平地最低溫和前一天比'), text: `這是平均降幅，不是氣溫。${real ? `${p.when}實際最低溫：${real}。` : ''}`, ask: '你打算怎麼取暖？', picks: [['heat', '暖暖包'], ['pot', '吃鍋'], ['onion', '多穿幾件']] }; },
   ice(p) { return { tone: 'cold', title: [`高山${p.when}`, '結冰了'], art: bigArt('mt', deg(p.t), `${p.n} 個測站低於 0°C`), text: `最冷的是${p.name}。`, ask: '看到這個，你想？', picks: [['mt', '想上山'], ['pot', '想吃鍋'], ['heat', '光看就冷']] }; },
   hot(p) { const [, cty, twn, v] = p.place; return { tone: 'sun', title: [`${shortTown(twn)}${p.when}`, `熱到 ${Math.floor(v)} 度`], art: bigArt('sun', deg(v), `${p.when}平地最熱`, true), text: `${tai(cty)}${tai(twn)}的最高溫。`, ask: '你怎麼消暑？', picks: [['ice', '吃剉冰'], ['tea', '喝珍奶'], ['sun', '直接曬']] }; },
   plain(p) { return { tone: 'pink', title: [`${p.when}全台都`, '普普通通'], art: bigArt('plain', '', '氣溫跟前一天差不多'), text: '各地溫差不大，冷熱也沒什麼變。' + (p.when === '今天' ? '這種日子，也有限定貼紙。' : ''), ask: '平淡的一天，貼哪張？', picks: [['plain', '普通日限定'], ['tea', '喝杯珍奶'], ['tee', '洗個衣服']] }; },
@@ -223,7 +191,7 @@ function renderToday(pop) {
     ${near.length ? `<div class="card"><div class="card-head"><h2>你家附近</h2><button type="button" id="where">${esc(tai(s.place))}</button></div>${listHtml(near)}</div>` : ''}
     ${next.length ? `<div class="card"><h2>接下來有什麼貼紙</h2>${listHtml(next)}</div>` : ''}
     <div class="card rain-ask">${art('bow')}<div><h3>看到彩虹了嗎？</h3><p>回報就能貼彩虹貼紙。需要定位，只會記到鄉鎮。</p></div><button id="bowBtn" type="button" ${seen ? 'disabled' : ''}>${seen ? '已回報' : '我看到了'}</button></div>
-    <p class="note">觀測時間 ${fmtT(D.obs_t)}，資料來源：中央氣象署。體感、降雨、曬衣、火鍋與彩虹依氣象署鄉鎮預報整理或計算，僅供生活參考；特報與災害資訊請以<a href="https://www.cwa.gov.tw/">中央氣象署</a>為準。貼紙只存在這個瀏覽器，換手機或清除資料就會不見。<a href="../">看原來的版本</a></p>`;
+    <p class="note">觀測時間 ${fmtT(D.obs_t)}，資料來源：中央氣象署。體感、降雨、曬衣、火鍋與彩虹依氣象署鄉鎮預報整理或計算，僅供生活參考；特報與災害資訊請以<a href="https://www.cwa.gov.tw/">中央氣象署</a>為準。貼紙只存在這個瀏覽器，換手機或清除資料就會不見。<a href="../">看原來的版本</a>　<a href="preview.html">之後會長怎樣</a></p>`;
   $('#setBtn').textContent = tai(s.town) + '・設定'; applyTone(s, v);
   $('#bowBtn').onclick = reportRainbow; if ($('#where')) $('#where').onclick = () => { setPanel(true); scrollTo(0, 0); $('#cty').focus(); };
   if (mine) { $('#toAlbum').onclick = () => show('album'); $('#again').onclick = () => { editing = true; renderToday(); $('#choices button').focus({ preventScroll: true }); }; }

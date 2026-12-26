@@ -12,7 +12,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function candidates(day, prev, highs) {
   const out = [], c = day.city || {}, ids = Object.keys(CITY).filter((k) => c[k]);
   const add = (type, score, data) => { if (Number.isFinite(score) && score >= 1) out.push({ type, score, ...data }); };
-  if (day.dlt != null) add('surge', -day.dlt / 2, { v: day.dlt });
+  if (day.dlt != null) add('surge', -day.dlt / 2, { v: day.dlt, city: c });
   add('ice', day.ice / 9, { n: day.ice, t: day.ice_t, name: day.ice_n });
   if (c['466920'] && c['467441']) add('flip', r1(c['466920'][0] - c['467441'][0]) / 1.5, { a: ['466920', ...c['466920']], b: ['467441', ...c['467441']] });
   if (!highs) return out;

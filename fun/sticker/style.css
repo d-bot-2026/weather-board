@@ -95,6 +95,7 @@ nav{position:fixed;z-index:2;left:50%;bottom:0;transform:translateX(-50%);width:
 nav button{flex:1;border-color:transparent}
 nav button[aria-current]{background:var(--btn);color:#fff}
 .ghost{position:fixed;z-index:9;left:0;top:0;width:150px;height:150px;margin:-75px;pointer-events:none}
+.more{color:inherit;display:inline-block;padding:10px 0;font-weight:700;font-size:16px}
 #toast{position:fixed;z-index:10;left:50%;bottom:96px;transform:translateX(-50%);width:max-content;max-width:90vw;background:#3a1030;color:#fff;padding:9px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.slot b{display:none}}

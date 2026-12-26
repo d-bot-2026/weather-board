@@ -204,14 +204,15 @@ function render(){
  // 主角：霧淞 > 寒流降溫 > 彩虹 > 今天有多冷（站數）；最冷第一名退到第二層
  let hero,heroCold=true,heroShare;
  const DR=C.drop,surge=DR&&DR.n>=50&&(DR.avg<=-2||DR.n3>=100),LC=C.lc,thr=LC?(LC['10']>=20?10:LC['15']>=20?15:null):null;
+ const lowLine=()=>{const f=C.low?.[0];return f?L.howLow(PN.s(f[0]),LANG==='en'?PN.t(f[2]):PN.c(f[1])+PN.t(f[2]),f[3].toFixed(1),fmtT(f[4])):''};
  const H=(cls,im,tag,h1,big,p,foot)=>`<div class="card hero ${cls}" style="--img:url(img/hero-${im}.webp)"><div class="art"></div><div class="txt"><span class="tag">${tag}</span><h1>${h1}</h1><div class="big">${big}</div><p>${p}</p><p class="foot">${foot}</p></div>${shareBtn('hero')}</div>`;
  if(rime&&!plain&&!surge){hero=H('rime','rime',L.tagObs,esc(L.rimeH(PN.s(rime.n))),rime.t.toFixed(1)+'°C',esc(L.rimeP(rime.rh,rime.w)),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:L.rimeH(PN.s(rime.n)),big:rime.t.toFixed(1)+'°C',line:L.rimeP(rime.rh,rime.w),text:L.rimeH(PN.s(rime.n))+' '+rime.t.toFixed(1)+'°C'}}
- else if(!plain&&surge){const regs=['N','C','S','E'].filter(k=>DR.reg?.[k]!=null).map(k=>L.dropReg[k]+' '+L.dropBig(DR.reg[k])).join('、'),big=L.dropBig(DR.avg),p=L.dropP(regs,DR.n3);
-  hero=H('cw','coldwave',L.tagObs,esc(L.dropH),big,esc(p),esc(L.dropFoot(fmtT(D.obs_t))));heroShare={title:L.dropH,big,line:p,text:L.dropH+' '+p}}
+ else if(!plain&&surge){const regs=['N','C','S','E'].filter(k=>DR.reg?.[k]!=null).map(k=>L.dropReg[k]+L.dropBig(DR.reg[k])).join('、'),big=L.dropBig(DR.avg),p=L.dropP(regs,DR.n3),p2=lowLine();
+  hero=H('cw','coldwave',L.tagObs,esc(L.dropH),big,esc(p)+(p2?'</p><p>'+esc(p2):''),esc(L.dropFoot(fmtT(D.obs_t))));heroShare={title:L.dropH+L.dropVs,big,line:p2||p,text:L.dropH+'：'+p+(p2?'。'+p2:'')}}
  else if(!plain&&C.tp!=null&&C.tp<=10){hero=H('cw','coldwave',L.tagObs,esc(L.cwH),C.tp.toFixed(1)+'°C',esc(L.cwP(C.c10,C.c6)),esc(L.srcCwa(fmtT(D.obs_t))));heroShare={title:L.cwH,big:C.tp.toFixed(1)+'°C',line:L.cwP(C.c10,C.c6),text:L.cwH+' '+C.tp.toFixed(1)+'°C'}}
  else if(top10[0]&&top10[0].v>=3.5){heroCold=false;const x=top10[0],tt=D.towns[x.i],p=L.rbP(fmtT(x.t0/1000),fmtT(x.t0/1000+10800),dirOf(x.az));hero=H('rb','rainbow',L.tagRb,esc(placeOf(tt)),'★'.repeat(Math.round(x.v)),esc(p),esc(L.rbFoot));heroShare={title:placeOf(tt),big:'★'.repeat(Math.round(x.v)),color:'#d9849c',bigSize:90,line:p,text:placeOf(tt)+' '+p}}
- else if(thr){const f=C.low?.[0],big=L.howUnit(LC[thr]),p=L.howP(thr,LC['0']),mine=t[7]!=null?L.howMine(PN.s(t[5]),t[7].toFixed(1)):'';
-  const p2=f?L.howLow(PN.s(f[0]),LANG==='en'?PN.t(f[2]):PN.c(f[1])+PN.t(f[2]),f[3].toFixed(1),fmtT(f[4])):'';
+ else if(thr){const big=L.howUnit(LC[thr]),p=L.howP(thr,LC['0']),mine=t[7]!=null?L.howMine(PN.s(t[5]),t[7].toFixed(1)):'';
+  const p2=lowLine();
   hero=H('',h>=5&&h<11?'morning':'coldest',L.tagObs,esc(L.howH),big,esc(p)+'</p><p>'+esc(p2)+(mine?'</p><p>'+esc(mine):''),esc(L.howFoot(fmtT(D.obs_t))));heroShare={title:L.howH,big,line:p,text:L.howH+'：'+big+' '+p+(p2?'。'+p2:'')}}
  else{const lowMode=false;const f=C.flat?.[0];const h1=L.flatH(PN.s(f?.[0]));const p=L.flatP(LANG==='en'?PN.t(f?.[2])+', '+PN.c(f?.[1]):PN.c(f?.[1])+PN.t(f?.[2]),PN.s(C.all?.[0]?.[0]),C.all?.[0]?.[3]?.toFixed(1));
   hero=H('',lowMode?'morning':'coldest',L.tagObs,esc(h1),f?.[3]?.toFixed(1)+'°C',esc(p),esc(L.obsFoot(fmtT(D.obs_t))));heroShare={title:h1,big:f?.[3]?.toFixed(1)+'°C',line:p,text:h1+' '+f?.[3]?.toFixed(1)+'°C'}}
