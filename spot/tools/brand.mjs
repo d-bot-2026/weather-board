@@ -22,7 +22,7 @@ await p.setViewportSize({width:180,height:180});
 await p.setContent(`<style>body{margin:0}svg{display:block;width:180px;height:180px}</style>${B.svg(L)}`);
 await p.screenshot({path:dir+'icon.png'});
 await p.setViewportSize({width:1200,height:630});
-await p.setContent(`<style>body{margin:0;background:${L.bg[0]};color:${L.ink[0]};font-family:'Noto Sans TC','Noto Sans CJK TC',sans-serif;height:630px;display:grid;grid-template-columns:300px 1fr;gap:64px;align-items:center;padding:0 90px;box-sizing:border-box}svg{width:300px;height:300px;border-radius:66px}h1{font-size:72px;line-height:1.25;margin:0;font-weight:900}p{font-size:34px;margin:22px 0 0;font-weight:500}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&display=swap">${B.svg(L)}<div><h1>${e(B.tagline).replace('，','，<br>')}</h1><p>${e(B.name)}，${e(B.status)}</p></div>`,{waitUntil:'networkidle'});
+await p.setContent(`<style>body{margin:0;background:${L.bg[0]};color:${L.ink[0]};font-family:'Noto Sans TC','Noto Sans CJK TC',sans-serif;height:630px;display:grid;grid-template-columns:300px 1fr;gap:64px;align-items:center;padding:0 90px;box-sizing:border-box}svg{width:300px;height:300px;border-radius:66px}h1{font-size:72px;line-height:1.25;margin:0;font-weight:900}p{font-size:32px;margin:22px 0 0;font-weight:500}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&display=swap">${B.svg(L)}<div><h1>${e(B.tagline).replace('，','，<br>')}</h1><p>${e(B.name)} ${e(B.en)}，${e(B.status)}</p></div>`,{waitUntil:'networkidle'});
 await p.evaluate(()=>document.fonts.ready);
 await p.screenshot({path:dir+'og.png'});
 await br.close();

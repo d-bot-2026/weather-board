@@ -17,7 +17,7 @@
   - 每年要更新 `app.js` 的 `DAYS`（節日與節氣）和 `FEST`（過年期間）。
   - `preview.html`：規劃預覽，給討論用的示意畫面，不讀資料庫。項目與狀態（已上線、正在做、規劃中）在 `preview.js` 的 `STAGES`，功能上線後要改狀態。插圖與色調和正式畫面共用 `art.js`。
 
-## 幫朋友客製的天氣頁（試作版，暫名「定點氣象服務」）
+## 幫朋友客製的天氣頁「我家氣象台 My Weather Channel」（試作版）
 
 `spot/`：一套程式，三種網址。
 
@@ -27,7 +27,7 @@
 | `spot/?p=地點代碼,地點代碼#n=名稱,名稱` | 基本版，填完需求表馬上能看，朋友可以自己改地點 |
 | `spot/?u=代號` | 客製版，內容在 `spot/configs/代號.json` |
 
-- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`og.png`。網址加 `?look=contour` 或 `?look=drop` 可以看另外兩個標誌方向。
+- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`og.png`。標誌還沒定案，網址加 `?look=roof`、`vane`、`mono` 或 `tv` 可以看其他方向。
 - 天氣讀共用介面 `weather_v1`，不另接氣象署。只整理預報數字，不寫自己的天氣研判。
 - 需求與建議呼叫 `spot_submit` 寫入 weather-lab 的收件匣。收件匣沒開或連不上時，頁面會改請對方用 LINE 或複製文字傳。
 - `app.js` 的 `OFF`（放假日）每年要更新。

@@ -257,12 +257,12 @@ $('big').onclick=()=>setBig(!document.documentElement.classList.contains('big'))
 // 從背景回來超過 10 分鐘就重讀
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('board').hidden&&Date.now()-loadedAt>6e5)load()});
 $('logo').innerHTML=BRAND.svg(BRAND.on);$('name').textContent=document.title=BRAND.name;$('tagline').textContent=BRAND.tagline;
-$('status').textContent=BRAND.status+'，內容和名稱都還會改';
+$('status').innerHTML=`${esc(BRAND.en)}<br>${esc(BRAND.status)}，內容還會改`;
 $('foot').innerHTML=`<h2>關於這個${BRAND.status}</h2>
 <p>這是個人做的${BRAND.status}（prototype），免費、非營利，和中央氣象署或任何政府單位沒有關係，也沒有得到它們的推薦。</p>
 <p>天氣資料來源：中央氣象署 ${loc(Date.now()).getUTCFullYear()} 年開放資料，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>使用。帶傘和穿衣的提醒是用預報數字自動整理的，不是另外做的預報。</p>
 <p>預報會變，特報可能晚幾分鐘才出現在這裡。緊急狀況請看<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a>和地方政府的公告。</p>
-<p>「${esc(BRAND.name)}」是暫時的名稱，名稱和標誌都沒有註冊商標，之後可能更換。想介紹或引用這個網頁，請寫明是「個人${BRAND.status}」；要用在商業用途或媒體，請先跟我說。</p>`;
+<p>「${esc(BRAND.name)} ${esc(BRAND.en)}」的名稱和標誌都還在試用，沒有註冊商標，之後可能更換，和其他名稱相近的頻道或公司沒有關係。想介紹或引用這個網頁，請寫明是「個人${BRAND.status}」；要用在商業用途或媒體，請先跟我說。</p>`;
 
 function badcfg(){cfg={show:[]};view('intro');toast('找不到這個網頁，請跟給你網址的人確認')}
 async function boot(){
