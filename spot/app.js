@@ -25,16 +25,16 @@ function useplaces(l){places=l;const u=path(l);history.replaceState(null,'',u);k
 function keepLook(){const u=new URL(location.href);if(BRAND.on===BRAND.look)u.searchParams.delete('look');else u.searchParams.set('look',BRAND.on);if(u.href!==location.href)history.replaceState(null,'',u)}
 
 /* ---------- 圖示 ---------- */
-const cl=(y,f='#fff')=>`<path d="M17 ${y}a9 9 0 0 1 1-18 13 13 0 0 1 25 3 8 8 0 0 1 0 15z" fill="${f}"/>`;
-const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd23f"/>`,moon='<path d="M37 12a18 18 0 1 0 11 29A21 21 0 0 1 37 12z" fill="#ffe9a8"/>';
+const cl=(y,f='--cloud')=>`<path d="M17 ${y}a9 9 0 0 1 1-18 13 13 0 0 1 25 3 8 8 0 0 1 0 15z" style="fill:var(${f})"/>`;
+const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" style="fill:var(--sun)"/>`,moon='<path d="M37 12a18 18 0 1 0 11 29A21 21 0 0 1 37 12z" style="fill:var(--moon)"/>';
 const IC={
-  S:n=>n?moon:sun(30,30,14)+[0,45,90,135,180,225,270,315].map(a=>`<path d="M30 7v5" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" transform="rotate(${a} 30 30)"/>`).join(''),
+  S:n=>n?moon:sun(30,30,14)+[0,45,90,135,180,225,270,315].map(a=>`<path d="M30 7v5" style="stroke:var(--sun)" stroke-width="4" stroke-linecap="round" transform="rotate(${a} 30 30)"/>`).join(''),
   P:n=>(n?`<g transform="translate(8 -4) scale(.75)">${moon}</g>`:sun(38,22,12))+cl(48),
-  C:()=>`<g transform="translate(9 -8) scale(.85)">${cl(46,'#ffffff99')}</g>`+cl(48),
-  F:()=>cl(38)+'<path d="M10 45h40M16 52h30" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
-  R:()=>cl(38)+'<path d="M19 44l-3 9M31 44l-3 9M43 44l-3 9" stroke="#8fe0ff" stroke-width="4" stroke-linecap="round"/>',
-  L:()=>cl(38)+'<path d="M17 44l-3 9M47 44l-3 9" stroke="#8fe0ff" stroke-width="4" stroke-linecap="round"/><path d="M33 40l-8 10h7l-3 9 10-12h-7l4-7z" fill="#ffd23f"/>',
-  N:()=>cl(38)+'<g fill="#fff"><circle cx="18" cy="46" r="3"/><circle cx="30" cy="52" r="3"/><circle cx="42" cy="46" r="3"/></g>'};
+  C:()=>`<g transform="translate(9 -8) scale(.85)">${cl(46,'--cloud2')}</g>`+cl(48),
+  F:()=>cl(38)+'<path d="M10 45h40M16 52h30" style="stroke:var(--cloud)" stroke-width="4" stroke-linecap="round"/>',
+  R:()=>cl(38)+'<path d="M19 44l-3 9M31 44l-3 9M43 44l-3 9" style="stroke:var(--rain)" stroke-width="4" stroke-linecap="round"/>',
+  L:()=>cl(38)+'<path d="M17 44l-3 9M47 44l-3 9" style="stroke:var(--rain)" stroke-width="4" stroke-linecap="round"/><path d="M33 40l-8 10h7l-3 9 10-12h-7l4-7z" style="fill:var(--sun)"/>',
+  N:()=>cl(38)+'<g style="fill:var(--cloud)"><circle cx="18" cy="46" r="3"/><circle cx="30" cy="52" r="3"/><circle cx="42" cy="46" r="3"/></g>'};
 const ic=(k,n)=>`<svg viewBox="0 0 60 60" aria-hidden="true">${IC[k](n)}</svg>`;
 const umb='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12a10 10 0 0 1 20 0z" fill="currentColor"/><path d="M12 12v7a2.5 2.5 0 0 1-5 0"/></svg>';
 const kind=w=>/雪|冰/.test(w)?'N':/雷/.test(w)?'L':/雨/.test(w)?'R':/霧|霾/.test(w)?'F':/多雲/.test(w)?'P':/陰/.test(w)?'C':/晴/.test(w)?'S':'C';

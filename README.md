@@ -32,7 +32,7 @@
 - 稱呼、代號、設定、版本紀錄、需求與建議都存在 weather-lab（`spot_people`、`spot_versions`、`spot_inbox`），不放進這個公開 repo。公開金鑰只能投遞（`spot_submit`），和用代號讀那一頁的設定（`spot_page`）。
 - 服務用 A、B、C 編號，版本用 A1、A2。上線或退回只改 `spot_people.active`。
 - 改共用程式時，沒開新欄位的頁面不能跟著變。送 PR 前執行 `node spot/tools/check.mjs origin/main`，會用同一份假資料比對改動前後的畫面。
-- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`icon-*.png`、`og.png`。標誌是天氣遙控器，使用者可以在頁面上選四種配色（`sky` 預設、`navy`、`coral`、`lilac`），選擇記在手機裡，也會寫進網址的 `?look=`。
+- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`icon-*.png`、`og.png`。標誌是天氣遙控器，使用者可以在頁面上選五種配色（`sky` 預設、`coral`、`lilac`，淺色底的 `mint`、`cloud`），選擇記在手機裡，也會寫進網址的 `?look=`。
 - 天氣讀共用介面 `weather_v1`，不另接氣象署。只整理預報數字，不寫自己的天氣研判。
 - `app.js` 的 `OFF`（放假日）每年要更新。
 
