@@ -39,7 +39,7 @@ const ic=(k,n)=>`<svg viewBox="0 0 60 60" aria-hidden="true">${IC[k](n)}</svg>`;
 const umb='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12a10 10 0 0 1 20 0z" fill="currentColor"/><path d="M12 12v7a2.5 2.5 0 0 1-5 0"/></svg>';
 const kind=w=>/雪|冰/.test(w)?'N':/雷/.test(w)?'L':/雨/.test(w)?'R':/霧|霾/.test(w)?'F':/多雲/.test(w)?'P':/陰/.test(w)?'C':/晴/.test(w)?'S':'C';
 const night=h=>h>=18||h<6;
-const SK=(w,h)=>night(h)?('RL'.includes(w)?'#10263f,#24506f':'#141c4a,#3b3a7c'):h>=16?'#5a3478,#b54a45':h<10&&'SP'.includes(w)?'#1f63a8,#a8553a':'RL'.includes(w)?'#14506e,#2c7285':'CFN'.includes(w)?'#3b5578,#566f86':'#0f62b5,#2479b8';
+const SK=(w,h)=>`var(--sky-${night(h)?'night':'CFNRL'.includes(w)?'wet':'day'})`;
 
 /* ---------- 台灣時間（一律 +8，人在國外也對） ---------- */
 const loc=ms=>new Date(ms+8*H),day=ms=>loc(ms).toISOString().slice(0,10),hour=ms=>loc(ms).getUTCHours();

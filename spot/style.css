@@ -65,10 +65,10 @@ form .add,form .main,#cancel{margin-top:14px}
 .brief{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:500}
 .um{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 12px 3px 8px;font-weight:700;background:#0003}
 .um svg{width:20px;height:20px}
-.um.mid{background:#fff;color:#123a5c}
+.um.mid{background:var(--tip);color:var(--tipInk)}
 .um.high{background:#ffd23f;color:#1f1a0c}
-.al{margin-top:12px;background:#fff;color:#123a5c;border-radius:14px;padding:10px 14px}
-.al.ty{background:#b3121d;color:#fff}
+.al{margin-top:12px;background:var(--tip);color:var(--tipInk);border-radius:14px;padding:10px 14px}
+.al.ty{background:#b3121d;color:#fff;box-shadow:0 0 0 2px #fff}
 .al h3{font-size:1.0625rem;font-weight:900}
 .al p{font-size:.9375rem}
 .al p+p{margin-top:6px}
