@@ -11,8 +11,8 @@ const full=g=>TOWN[g].join('');
 
 /* ---------- 三種網址 ----------
    沒有參數：介紹與需求表
-   ?p=地點代碼#n=名稱：基本版。名稱放在 # 後面，不會送到伺服器
-   ?u=代號：客製版，內容在 configs/代號.json */
+   ?u=代號：朋友的專屬頁，設定與版本存在 weather-lab，用 spot_page 讀；&v=2 預覽還沒上線的版本；demo- 開頭的讀 configs/
+   ?p=地點代碼#n=名稱：收件匣連不上時的備用版。名稱放在 # 後面，不會送到伺服器 */
 const clean=l=>{const seen=new Set();return(Array.isArray(l)?l:[]).filter(x=>x&&TOWN[x.g]&&!seen.has(x.g)&&seen.add(x.g)).slice(0,MAX).map(x=>({g:x.g,n:String(x.n||'').trim().slice(0,8)}))};
 const same=(a,b)=>a.map(x=>x.g).join()===b.map(x=>x.g).join();
 const Q=new URLSearchParams(location.search);
@@ -186,7 +186,7 @@ function picker(form){
 }
 const VIEWS=['intro','done','places','board'];
 function view(v){for(const x of VIEWS)$(x).hidden=x!==v;$('foot').hidden=false;scrollTo(0,0)}
-function show(){view('board');$('edit').hidden=!!ref;$('note').hidden=!cfg.note;$('note').textContent=cfg.note||'';load()}
+function show(){view('board');$('edit').hidden=!!ref;$('otherRow').hidden=!ref;$('note').hidden=!cfg.note;$('note').textContent=cfg.note||'';load()}
 
 const askPick=picker($('ask')),editPick=picker($('places'));
 $('edit').onclick=()=>{editPick.set(places);view('places')};
@@ -210,8 +210,8 @@ async function copy(s,ok){
 function manual(line,btn,text){line.hidden=!mobile;line.href='https://line.me/R/share?text='+encodeURIComponent(text);btn.onclick=()=>copy(text,'已複製')}
 async function send(kind,body,btn){
   const t=btn.textContent;btn.disabled=true;btn.textContent='送出中';
-  const j=await rpc('spot_submit',{p_kind:kind,p_ref:ref||null,p_body:body});
-  btn.disabled=false;btn.textContent=t;return!!j?.ok;
+  const j=await rpc('spot_submit',{p_kind:kind,p_code:kind==='feedback'&&ref&&!ref.startsWith('demo-')?ref:null,p_body:body});
+  btn.disabled=false;btn.textContent=t;return j?.ok?j:null;
 }
 const chips=(el,l)=>el.innerHTML=l.map(x=>`<button type="button" aria-pressed="false">${x}</button>`).join('');
 const CH={when:['出門前決定穿什麼、帶什麼','通勤','接送小孩或長輩','運動','工作在戶外','週末出遊','關心住在外地的家人','種植物或務農'],care:['下雨','冷熱','風','潮濕','特報和颱風']};
@@ -221,15 +221,17 @@ const val=i=>$(i).value.trim();
 $('ask').onsubmit=async e=>{
   e.preventDefault();const err=$('ask').querySelector('.err'),r=askPick.read();
   const b={places:(r.l||[]).map(p=>({g:p.g,place:full(p.g),n:p.n})),abroad:val('abroad'),when:chosen('when'),why:val('why'),care:chosen('care'),change:val('change'),who:val('who')};
-  err.textContent=r.err||(!b.places.length&&!b.abroad?'第 1 題：至少告訴我一個地點。':!b.when.length&&!b.why?'第 2 題：選一個或寫一句，我才知道要幫你放什麼。':!b.who?'第 5 題：留個稱呼，做好才知道要傳給誰。':'');
+  err.textContent=r.err||(!b.places.length&&!b.abroad?'第 1 題：至少告訴我一個地點。':!b.when.length&&!b.why?'第 2 題：選一個或寫一句，我才知道要幫你放什麼。':!b.who?'第 5 題：留個稱呼，我才知道你是誰、做好要傳給誰。':'');
   if(err.textContent)return;
   const ok=await send('request',b,e.submitter||$('ask').querySelector('[type=submit]'));
   $('doneTitle').textContent=ok?'收到了，謝謝':'差一步，還沒送出去';
-  $('doneText').textContent=ok?'我會照你寫的調整，做好再把你的網址傳給你。':'自動送出現在不能用。把下面這段傳給當初給你這個網頁的朋友，就算完成。';
+  $('doneText').textContent=ok?(ok.code?'你的專屬網頁已經有第 1 版，先放你選的地點。我會照你寫的需求調整，改好再通知你，網址不會變。':'我會照你寫的需求做，做好再把網址傳給你。'):'自動送出現在不能用。把下面這段傳給當初給你這個網頁的朋友，就算完成。';
   $('doneManual').hidden=ok;
   const text=`【${BRAND.name}・需求】\n稱呼：${b.who}\n地點：${[...b.places.map(p=>p.place+(p.n?`（${p.n}）`:'')),b.abroad&&'海外 '+b.abroad].filter(Boolean).join('、')}\n什麼時候看：${b.when.join('、')||'沒選'}\n例子：${b.why||'沒寫'}\n最在意：${b.care.join('、')||'沒選'}\n想改的：${b.change||'沒寫'}`;
   $('doneMsg').value=text;manual($('doneLine'),$('doneCopy'),text);
-  $('doneNow').hidden=!r.l.length;$('goNow').onclick=()=>{useplaces(r.l);show()};
+  $('doneNow').hidden=!r.l.length;$('doneNow').querySelector('h2').textContent=ok?'你的第 1 版':'先看你選的地點';$('doneNow').querySelector('p').textContent=ok?'這一頁是你專屬的，記得放到手機桌面。':'客製的做好之前，先用這一頁。';
+  if(ok?.code)store.set('last','?u='+ok.code);
+  $('goNow').onclick=()=>{if(ok?.code)location.href='?u='+ok.code;else{useplaces(r.l);show()}};
   view('done');
 };
 chips($('fbChips'),['預報和實際差很多','想多看到','看不懂的地方']);
@@ -237,8 +239,8 @@ $('fbChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m
 $('fb').onsubmit=async e=>{
   e.preventDefault();const err=$('fb').querySelector('.err'),t=val('msg');err.textContent=t?'':'先寫幾個字再送出。';if(!t)return;
   const where=places.map(p=>full(p.g));
-  if(await send('feedback',{text:t,places:where},$('fb').querySelector('[type=submit]'))){$('msg').value='';$('fbManual').hidden=true;toast('收到了，謝謝')}
-  else{manual($('fbLine'),$('fbCopy'),`【${BRAND.name}・建議】\n${t}\n我看的地點：${where.join('、')}${ref?`\n頁面代號：${ref}`:''}`);$('fbManual').hidden=false}
+  if(await send('feedback',{text:t,places:where,other:$('other').checked},$('fb').querySelector('[type=submit]'))){$('msg').value='';$('fbManual').hidden=true;toast('收到了，謝謝')}
+  else{manual($('fbLine'),$('fbCopy'),`【${BRAND.name}・建議】\n${t}\n我看的地點：${where.join('、')}`);$('fbManual').hidden=false}
 };
 $('share').onclick=async()=>{
   // openExternalBrowser 讓 LINE 改用手機的瀏覽器開，才能加到桌面
@@ -264,13 +266,23 @@ $('foot').innerHTML=`<h2>關於這個${BRAND.status}</h2>
 <p>預報會變，特報可能晚幾分鐘才出現在這裡。緊急狀況請看<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a>和地方政府的公告。</p>
 <p>「${esc(BRAND.name)} ${esc(BRAND.en)}」的名稱和標誌都還在試用，沒有註冊商標，之後可能更換，和其他名稱相近的頻道或公司沒有關係。想介紹或引用這個網頁，請寫明是「個人${BRAND.status}」；要用在商業用途或媒體，請先跟我說。</p>`;
 
-function badcfg(){cfg={show:[]};view('intro');toast('找不到這個網頁，請跟給你網址的人確認')}
+// 每個人的設定都固定在自己的版本；新功能一律用新欄位開啟，沒寫的欄位維持原樣
+async function readcfg(u){
+  if(!/^[a-z0-9-]{4,24}$/.test(u))return null;
+  if(u.startsWith('demo-'))try{const r=await fetch(`configs/${u}.json`,{cache:'no-cache'});return r.ok?{version:1,config:await r.json()}:null}catch{return null}
+  const v=+Q.get('v'),j=await rpc('spot_page',{p_code:u,...(v>0?{p_version:v}:{})});
+  // 連不上時用上次讀到的設定，天氣仍然即時讀
+  if(j?.ok){if(!j.draft)store.set('cfg_'+u,j);return j}
+  return v>0?null:store.get('cfg_'+u);
+}
+function badcfg(){view('intro');toast('找不到這個網頁，請跟給你網址的人確認')}
 async function boot(){
   cfg={show:[]};const u=Q.get('u');
   if(u!=null){
-    let c=null;if(/^[a-z0-9-]{4,24}$/.test(u))try{const r=await fetch(`configs/${u}.json`,{cache:'no-cache'});c=r.ok?await r.json():null}catch{}
+    const j=await readcfg(u),c=j?.config;
     const l=clean(c?.places);
-    if(l.length){ref=u;places=l;cfg={note:String(c.note||''),show:Array.isArray(c.show)?c.show:[],watch:(Array.isArray(c.watch)?c.watch:[]).slice(0,4)};store.set('last','?u='+u);return show()}
+    if(l.length){ref=u;places=l;cfg={note:String(c.note||''),show:Array.isArray(c.show)?c.show:[],watch:(Array.isArray(c.watch)?c.watch:[]).slice(0,4)};if(!u.startsWith('demo-')&&!j.draft)store.set('last','?u='+u);
+      $('ver').textContent=j.draft?`預覽第 ${j.version} 版，還沒上線`:`你的第 ${j.version} 版`;$('ver').hidden=u.startsWith('demo-');return show()}
   }else if(BOOT.length){
     const alt=clean(store.get('places'));useplaces(standalone&&alt.length&&same(BOOT,clean(store.get('from')))?alt:BOOT);return show();
   }

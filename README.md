@@ -19,20 +19,24 @@
 
 ## 幫朋友客製的天氣頁「我家氣象台 My Weather Channel」（試作版）
 
-`spot/`：一套程式，三種網址。
+`spot/`：一套程式，每位朋友一個獨立的服務。
 
 | 網址 | 內容 |
 | --- | --- |
-| `spot/` | 介紹與需求表 |
-| `spot/?p=地點代碼,地點代碼#n=名稱,名稱` | 基本版，填完需求表馬上能看，朋友可以自己改地點 |
-| `spot/?u=代號` | 客製版，內容在 `spot/configs/代號.json` |
+| `spot/` | 介紹與需求表。送出後自動建立專屬代號與第 1 版 |
+| `spot/?u=代號` | 朋友的專屬頁，網址固定，改版後自動換成新版 |
+| `spot/?u=代號&v=2` | 預覽還沒上線的版本 |
+| `spot/?u=demo-run` | 示範，設定在 `spot/configs/` |
+| `spot/?p=地點代碼#n=名稱` | 收件匣連不上時的備用版 |
 
-- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`og.png`。標誌還沒定案，網址加 `?look=roof`、`vane`、`mono` 或 `tv` 可以看其他方向。
+- 稱呼、代號、設定、版本紀錄、需求與建議都存在 weather-lab（`spot_people`、`spot_versions`、`spot_inbox`），不放進這個公開 repo。公開金鑰只能投遞（`spot_submit`），和用代號讀那一頁的設定（`spot_page`）。
+- 服務用 A、B、C 編號，版本用 A1、A2。上線或退回只改 `spot_people.active`。
+- 改共用程式時，沒開新欄位的頁面不能跟著變。送 PR 前執行 `node spot/tools/check.mjs origin/main`，會用同一份假資料比對改動前後的畫面。
+- 名稱、標誌、色彩、「試作版」字樣都在 `brand.js`。改完執行 `node spot/tools/brand.mjs`，會更新 `index.html` 的標題與分享資訊，並重畫 `icon.png`、`og.png`。標誌還沒定案，網址加 `?look=night` 或 `?look=hug` 可以看其他方向。
 - 天氣讀共用介面 `weather_v1`，不另接氣象署。只整理預報數字，不寫自己的天氣研判。
-- 需求與建議呼叫 `spot_submit` 寫入 weather-lab 的收件匣。收件匣沒開或連不上時，頁面會改請對方用 LINE 或複製文字傳。
 - `app.js` 的 `OFF`（放假日）每年要更新。
 
-設定檔欄位（這個 repo 是公開的：代號用隨機字，不放真名、住址或看得出是誰的名稱）：
+設定欄位：
 
 - `places`：1 到 3 個，`g` 鄉鎮代碼（見 `places.js`）、`n` 顯示名稱（8 字內，可省略）。
 - `watch`：最多 4 個在意的時段，`n` 名稱、`from`、`to` 小時、`days` 為 `all`、`work`（上班日）或 `off`（放假日）。
@@ -40,4 +44,4 @@
 - `note`：頁首的一句話，可省略。
 - `lang`：先保留，目前只有 `zh-TW`。
 
-新的客製需求優先做成這裡的新欄位，讓其他人的頁面也能用，不要另外複製一份網頁。
+新的客製需求做成新欄位，預設關閉，只在提出的人那一版打開。其他人之後想要時也能用。

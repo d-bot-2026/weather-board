@@ -11,8 +11,8 @@
 <meta property="og:description" content="選台灣 1 到 3 個你在意的地點，打開就看到那裡的氣溫、要不要帶傘和氣象署特報。">
 <meta property="og:image" content="https://d-bot-2026.github.io/weather-board/spot/og.png">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#bdeedd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f3029" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffe2c6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2f1b12" media="(prefers-color-scheme: dark)">
 <!-- brand:end -->
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -71,11 +71,11 @@
     <label class="f"><span class="hide">想改的地方</span><textarea id="change" rows="3" maxlength="400" placeholder="想加什麼、拿掉什麼、換語言、字大一點都可以（可不填）"></textarea></label>
 
     <h3>5. 怎麼稱呼你？</h3>
-    <label class="f"><span class="hide">稱呼</span><input type="text" id="who" maxlength="20" autocomplete="off" placeholder="我認得出來的暱稱就好"></label>
+    <label class="f"><span class="hide">稱呼</span><input type="text" id="who" maxlength="20" autocomplete="off" placeholder="讓我認得出你，例如：大學同學小美"></label>
 
     <p class="err" role="alert"></p>
     <button type="submit" class="main wide">送出需求</button>
-    <p class="fine">內容只有我看得到，用來做你的網頁，也會整理成不含稱呼的統計，決定以後加什麼功能。不用留電話或地址。想刪掉就跟我說。</p>
+    <p class="fine">內容只有我看得到，用來做你的網頁。改版時也會看之前寫的內容，並整理成不含稱呼的統計，決定以後加什麼功能。不用留電話或地址。想刪掉就跟我說。</p>
   </form>
 </div>
 
@@ -84,7 +84,7 @@
   <p class="lead" id="doneTitle"></p>
   <p id="doneText"></p>
   <div id="doneManual" hidden><textarea id="doneMsg" rows="8" readonly aria-label="你的需求"></textarea><div class="acts"><a class="main lineBtn" id="doneLine" href="#">用 LINE 傳</a><button type="button" class="line" id="doneCopy">複製文字</button></div></div>
-  <div id="doneNow"><h2>先用基本版</h2><p>客製的做好之前，你選的地點已經可以看了。</p><button type="button" class="main wide" id="goNow">看我的天氣</button></div>
+  <div id="doneNow"><h2></h2><p></p><button type="button" class="main wide" id="goNow">看我的天氣</button></div>
 </div>
 
 <!-- 只改地點（基本版才有） -->
@@ -101,6 +101,7 @@
 <div id="board" hidden>
   <p id="note" hidden></p>
   <main id="list"></main>
+  <p id="ver" class="fine" hidden></p>
   <div class="bar"><button id="reload" type="button" class="line">重新整理</button><button id="edit" type="button" class="line">更改地點</button></div>
   <section id="home">
     <h2>放到手機桌面</h2>
@@ -113,10 +114,11 @@
     <p>哪裡不準、看不懂，或還想看什麼，寫在這裡就會送到我這邊。</p>
     <div class="chips" id="fbChips"></div>
     <label class="f"><span class="hide">你的建議</span><textarea id="msg" rows="3" maxlength="500" placeholder="例如：想看到海邊的風有多大"></textarea></label>
+    <label class="chk" id="otherRow"><input type="checkbox" id="other"> 這一頁不是做給我的，是別人轉給我看的</label>
     <p class="err" role="alert"></p>
     <button type="submit" class="main wide">送出建議</button>
     <div id="fbManual" hidden><p>現在送不出去。改用 LINE 傳，或複製後傳給我。</p><div class="acts"><a class="main lineBtn" id="fbLine" href="#">用 LINE 傳</a><button type="button" class="line" id="fbCopy">複製文字</button></div></div>
-    <p class="fine">會一起送出你看的地點，讓我知道你在說哪一頁。</p>
+    <p class="fine">會一起送出這一頁的代號和地點，讓我知道是誰的網頁要改。改之前我會先看過。</p>
   </form>
   <section>
     <h2>朋友也想要一頁？</h2>
